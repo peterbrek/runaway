@@ -50,6 +50,44 @@
   .file-label { display: inline-block; padding: 12px 18px; border-radius: 99px; background: #1E1E1E; font-weight: 700; font-size: 15px; }
   .note { font-size: 13px; line-height: 1.4; color: #BDBDBD; }
 
+  .best { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
+  .best span { font-size: 12px; color: var(--muted); }
+  .best b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; color: var(--neon); }
+
+  /* ---------- routes ---------- */
+  #routes { overflow-y: auto; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 28px); display: block; }
+  .back { padding: 8px 12px 8px 0; background: transparent; color: var(--neon); font-size: 16px; font-weight: 600; }
+  .iconbtn { width: 38px; height: 34px; padding: 0; background: #1A1A1A; display: inline-flex; align-items: center; justify-content: center; }
+  .iconbtn.spin svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .drive { height: 34px; padding: 0 7px 0 12px; background: #1A1A1A; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+  .newpill { padding: 3px 8px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-size: 11px; font-weight: 700; }
+  .chips { display: flex; gap: 7px; margin: 12px -18px 0; padding: 0 18px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { padding: 7px 13px; font-size: 13px; font-weight: 600; background: #1A1A1A; color: #E0E0E0; white-space: nowrap; flex-shrink: 0; }
+  .chips button.on { background: #fff; color: #0B0B0B; }
+  .list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+  .list:empty { display: none; }
+  .rcard { border-radius: 18px; background: #111; overflow: hidden; position: relative; cursor: pointer; }
+  .rcard:active { opacity: .8; }
+  .rcard .th { height: 112px; background: #101511; position: relative; }
+  .rcard .th svg { display: block; width: 100%; height: 100%; }
+  .rcard .body { padding: 10px 14px 12px; }
+  .rcard .nm { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rcard .sub { margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rcard .meta { margin-top: 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .rcard .km { font-size: 30px; }
+  .rcard.err { opacity: .55; cursor: default; }
+  .rcard.busy::after { content: 'Betöltés…'; position: absolute; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .tagpill { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: .3px; background: var(--neon); color: #0B0B0B; }
+  .tagpill.cur { background: #fff; }
+  h2.section { margin: 26px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .msg { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #151515; font-size: 13px; line-height: 1.45; color: #CFCFCF; }
+  .msg.warn { background: #2A1608; color: #FFC9A3; border: 1px solid #FF8A3D; }
+  #linkCard a { color: var(--neon); }
+  #linkInput { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid #2A2A2A; background: #0B0B0B; color: #fff; font: 14px Inter, sans-serif; -webkit-user-select: text; user-select: text; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 24px); z-index: 4000; padding: 12px 18px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-weight: 700; font-size: 14px; white-space: nowrap; }
+
   /* ---------- run ---------- */
   #run { padding: calc(var(--sat) + 8px) 16px calc(var(--sab) + 10px); gap: 0; }
   .run-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -141,22 +179,18 @@
   <div class="card">
     <h2>Útvonal</h2>
     <div class="route-thumb" id="routeThumb"></div>
-    <div class="route-name" id="routeName">Betöltés…</div>
+    <div class="row" style="align-items:baseline;margin-top:10px"><div class="route-name" id="routeName" style="margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Betöltés…</div><div class="best" id="routeBest"></div></div>
     <div class="muted small" id="routeSub" style="margin-top:2px"></div>
     <div class="route-meta">
       <div style="display:flex;align-items:baseline;gap:5px"><span class="km" id="routeKm">–</span><span class="muted small">km</span><span class="muted small" id="routeGain" style="margin-left:6px"></span></div>
       <svg id="routeSpark" width="110" height="30" viewBox="0 0 110 30" aria-hidden="true"></svg>
     </div>
-    <div class="btns">
-      <label class="file-label" for="gpxFile">Másik GPX megnyitása</label>
-      <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="hidden">
-      <button id="btnSample">Mintaútvonal</button>
-    </div>
+    <button class="wide" id="btnRoutes" style="margin-top:12px">Útvonalak</button>
   </div>
 
   <div class="card">
     <div class="row"><h2>Emelkedő-követés</h2>
-      <div class="seg" id="modeSeg"><button data-mode="0">Ki</button><button data-mode="50">50 %</button><button data-mode="100">100 %</button></div>
+      <div class="seg modeSeg" id="modeSeg"><button data-mode="0">Ki</button><button data-mode="50">50 %</button><button data-mode="100">100 %</button></div>
     </div>
     <div class="note" id="modeNote" style="margin-top:8px"></div>
   </div>
@@ -167,6 +201,44 @@
     <button id="btnLog" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Napló</button>
   </div>
 </section>
+
+<!-- ================= ROUTES ================= -->
+<section id="routes" class="screen hidden">
+  <div class="topbar">
+    <button class="back" id="btnRoutesBack">‹ Vissza</button>
+    <span class="pill"><span class="dot" id="pDot"></span><span id="pConn">Nincs futópad</span></span>
+  </div>
+  <div class="row" style="align-items:flex-end;margin-top:4px">
+    <h1 style="margin:0">Útvonalak</h1>
+    <div style="display:flex;gap:6px;margin-bottom:4px"><button class="drive hidden" id="btnDrive">Drive<span class="newpill hidden" id="driveNew"></span></button><button class="iconbtn hidden" id="btnRefresh" aria-label="Frissítés"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div>
+  </div>
+  <div class="row" style="margin-top:14px"><span class="muted" style="font-size:13px">Emelkedő-követés</span>
+    <div class="seg modeSeg"><button data-mode="0">Ki</button><button data-mode="50">50 %</button><button data-mode="100">100 %</button></div>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="card hidden" id="linkCard">
+    <h2 style="color:#fff;font-size:16px">Kösd össze a Google Drive-val</h2>
+    <div class="note" style="margin-top:6px">Az útvonalak egy Drive-mappából jönnek, a futások egy Google-táblázatba kerülnek. A beállítás lépései a <a href="https://github.com/peterbrek/runaway#google-drive-és-táblázat" target="_blank">leírásban</a> vannak. A végén a táblázat ad egy linket: nyisd meg itt, a Bluefyban, vagy illeszd be ide.</div>
+    <input id="linkInput" type="url" placeholder="https://peterbrek.github.io/runaway/?api=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="primary" id="btnLinkSave" style="margin-top:8px">Összekötés</button>
+  </div>
+  <div class="msg hidden" id="libMsg"></div>
+  <div class="list" id="routeList"></div>
+
+  <h2 class="section">A telefonról</h2>
+  <div class="list" id="sampleList"></div>
+  <div class="btns" style="margin-top:12px">
+    <label class="file-label" for="gpxFile">GPX megnyitása a telefonról</label>
+    <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="hidden">
+  </div>
+  <div class="row" style="margin-top:18px;align-items:flex-start">
+    <span class="muted small" id="syncLine"></span>
+    <button id="btnUnlink" class="hidden" style="padding:6px 10px;font-size:12px;background:transparent;color:#8A8A8A;flex-shrink:0">Leválasztás</button>
+  </div>
+</section>
+
+<div class="toast hidden" id="toast"></div>
 
 <!-- ================= RUN ================= -->
 <section id="run" class="screen hidden">
@@ -230,6 +302,6 @@
 </section>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

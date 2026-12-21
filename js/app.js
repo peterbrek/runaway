@@ -1,16 +1,22 @@
-// Runaway – step 1: pick a route, connect the treadmill, run it on the map with the incline following the route.
-import { parseGpx, buildRoute, fillElevation, posAt, gradeAt, nextClimb } from './route.js';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js';
+// Runaway – pick a route (Google Drive folder, sample or a file), connect the treadmill, run it on the map with the
+// incline following the route; runs go to the user's Google Sheet.
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=2';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=2';
+import { Cloud } from './cloud.js?v=2';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
 const TIME_SCALE = DEMO ? Math.max(1, Number(params.get('x') || 1)) : 1;
 const $ = id => document.getElementById(id);
+// The demo keeps its own storage, so a simulated run never reaches the real run log.
+const PREFIX = DEMO ? 'runaway.demo.' : 'runaway.';
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('runaway.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('runaway.' + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem('runaway.' + k); } catch (e) {} },
+  get(k, d) { try { const v = localStorage.getItem(PREFIX + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(PREFIX + k); } catch (e) {} },
 };
+const SAMPLE = { type: 'builtin', file: 'normafa-kilato-minta.gpx' };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- formatting ----------
 const num = (v, d = 1) => v.toFixed(d).replace('.', ',');
@@ -30,14 +36,14 @@ function log(msg) {
 
 // ---------- state ----------
 const tm = DEMO ? new DemoTreadmill(log, { speed: Number(params.get('speed') || 10.5) }) : new Treadmill(log);
-let route = null, routeSrc = store.get('routeSrc', { type: 'builtin', file: 'normafa-kilato-minta.gpx' });
+let route = null, routeSrc = store.get('routeSrc', SAMPLE);
 let mode = store.get('mode', 100);
 let machine = { speed: 0, incline: 0, at: 0 };
 let run = null;          // the run in progress
 let lastSaved = 0;
 
 function show(id) {
-  ['home', 'run', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['home', 'routes', 'run', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   if (id === 'run' && map) setTimeout(() => map.invalidateSize(), 50);
 }
 
@@ -47,6 +53,7 @@ function setConnUI() {
   const txt = st === 'connected' ? (tm.device && tm.device.name || 'Futópad') + ' · kapcsolódva' : st === 'connecting' ? 'Csatlakozás…' : st === 'lost' ? 'Újracsatlakozás…' : 'Nincs futópad';
   $('hDot').className = 'dot ' + (st === 'connected' ? 'on' : st === 'idle' ? '' : 'warn');
   $('hConn').textContent = txt;
+  $('pDot').className = $('hDot').className; $('pConn').textContent = st === 'connected' ? 'BH i.F2W' : txt;
   $('rDot').className = 'dot ' + (st === 'connected' ? 'on' : 'warn');
   $('rConn').textContent = st === 'connected' ? 'BH i.F2W' : st === 'lost' ? 'megszakadt' : 'csatlakozás…';
   $('tmText').textContent = st === 'connected' ? 'Kapcsolódva: ' + (tm.device && tm.device.name || 'futópad') + '. A gép gombjai is működnek.'
@@ -79,71 +86,340 @@ function pickDevice() {
 }
 tm.addEventListener('state', setConnUI);
 
+// ================= GOOGLE SHEET + DRIVE =================
+const cloud = new Cloud(store, log, DEMO);
+let lib = store.get('lib', null), libLoading = false, libError = null, libRetry = 0;
+let filter = 'all', shownRun = null, syncing = false, syncError = null, sampleSummary = null;
+
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.remove('hidden');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+// The personal link from the Sheet (…?api=…&kulcs=…): remember it, then drop it from the address bar.
+function takeLinkFromAddress() {
+  if (!params.has('api') && !params.has('kulcs')) return;
+  try { if (cloud.takeLink(location.href)) { log('Összekötve a táblázattal'); toast('Összekötve a Google-táblázattal'); } }
+  catch (e) { alert(e.message); }
+  const u = new URL(location.href); u.searchParams.delete('api'); u.searchParams.delete('kulcs');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+}
+
+async function refreshLibrary() {
+  if (!cloud.linked || libLoading) return;
+  libLoading = true; libError = null; renderRoutes();
+  try {
+    const j = await cloud.library();
+    lib = { at: Date.now(), mappa: j.mappa, utvonalak: j.utvonalak || [], futasok: j.futasok || [], hatra: j.hatra || 0 };
+    if (store.get('seen', null) === null) store.set('seen', lib.utvonalak.map(r => r.id)); // the first list is not "new"
+    if (!store.set('lib', lib)) store.set('lib', { ...lib, futasok: lib.futasok.slice(0, 200) });
+    log('Útvonallista: ' + lib.utvonalak.length + ' GPX, ' + lib.futasok.length + ' futás a táblázatban' + (lib.hatra ? ', ' + lib.hatra + ' még feldolgozás alatt' : ''));
+    if (lib.hatra && libRetry < 6) { libRetry++; setTimeout(refreshLibrary, 1500); } else libRetry = 0;
+  } catch (e) { libError = e; log('Útvonallista: ' + e.message); }
+  libLoading = false;
+  renderRoutes();
+  if (route) renderRouteCard();
+}
+
+// ----- GPX texts of Drive routes, kept on the phone (the last five) -----
+const gpxCache = {
+  get(id) { return store.get('gpx.' + id, null); },
+  put(id, entry) {
+    const idx = store.get('gpxIdx', []).filter(x => x !== id); idx.unshift(id);
+    while (idx.length > 5) store.del('gpx.' + idx.pop());
+    let ok = store.set('gpx.' + id, entry);
+    while (!ok && idx.length > 1) { store.del('gpx.' + idx.pop()); ok = store.set('gpx.' + id, entry); }
+    store.set('gpxIdx', ok ? idx : idx.filter(x => x !== id));
+  },
+  patch(id, fields) { const e = this.get(id); if (e) this.put(id, Object.assign(e, fields)); },
+};
+
+async function routeText(src) {
+  if (src.type === 'builtin') {
+    const res = await fetch('routes/' + src.file, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('A mintaútvonal nem tölthető be.');
+    return { text: await res.text() };
+  }
+  if (src.type === 'file') return { text: src.text };
+  const c = gpxCache.get(src.id);
+  if (c && (!src.modositva || c.modositva === src.modositva)) return c;
+  try {
+    const j = await cloud.gpx(src.id);
+    const e = { modositva: j.modositva, text: j.gpx, name: j.nev };
+    if (j.gpx.length < 1500000) gpxCache.put(src.id, e);
+    return e;
+  } catch (err) {
+    if (c) { log('GPX a telefonon tárolt példányból (' + err.message + ')'); return c; }
+    throw err;
+  }
+}
+
 // ----- route loading -----
 async function loadRoute(src, silent) {
   try {
-    let text;
-    if (src.type === 'builtin') {
-      const res = await fetch('routes/' + src.file, { cache: 'no-cache' });
-      if (!res.ok) throw new Error('A mintaútvonal nem tölthető be.');
-      text = await res.text();
-    } else text = src.text;
-    const meta = parseGpx(text);
-    const r = buildRoute(meta, src.type === 'builtin' ? 'builtin:' + src.file : null);
+    const got = await routeText(src);
+    const meta = parseGpx(got.text);
+    if (src.type === 'drive' && (src.name || got.name)) meta.name = src.name || got.name;
+    const id = src.type === 'builtin' ? 'builtin:' + src.file : src.type === 'drive' ? 'drive:' + src.id : 'file:' + (src.name || meta.name);
+    const r = buildRoute(meta, id);
     if (!r.hasEle) {
-      $('routeSub').textContent = 'Magasság pótlása…';
-      try { await fillElevation(r); } catch (e) { log('Magasság: ' + errText(e)); }
+      if (src.type === 'drive' && got.ele && got.ele.length === r.samples.length) {
+        r.samples.forEach((p, i) => { p.ele = got.ele[i]; });
+        r.hasEle = true; r.eleFilled = true; smoothElevation(r);
+      } else {
+        $('routeSub').textContent = 'Magasság pótlása…';
+        try {
+          await fillElevation(r);
+          if (src.type === 'drive') gpxCache.patch(src.id, { ele: r.samples.map(p => Math.round(p.ele * 10) / 10) });
+        } catch (e) { log('Magasság: ' + errText(e)); }
+      }
     }
     route = r; routeSrc = src;
-    if (src.type === 'file' && src.text.length < 1500000) store.set('routeSrc', src); else if (src.type === 'builtin') store.set('routeSrc', src);
+    if (src.type !== 'file' || src.text.length < 1500000) store.set('routeSrc', src);
     renderRouteCard();
     log('Útvonal: ' + route.name + ' · ' + kmStr(route.total) + ' km');
+    setConnUI();
+    return true;
   } catch (e) {
     if (!silent) alert(errText(e));
     log('Útvonal hiba: ' + errText(e));
-    if (src.type !== 'builtin') loadRoute({ type: 'builtin', file: 'normafa-kilato-minta.gpx' }, true);
+    setConnUI();
+    return false;
   }
-  setConnUI();
 }
-function routeShapeSvg(r, w, h, pad = 14) {
-  const s = r.samples, cosL = Math.cos(s[0].lat * Math.PI / 180);
-  const xs = s.map(p => p.lon * cosL), ys = s.map(p => -p.lat);
+
+// Route outline as SVG; colourAt(d) colours it by a run's pace, or it is drawn white.
+function shapeSvg(pts, w, h, colourAt, pad = 14) {
+  if (!pts || pts.length < 2) return '';
+  const cosL = Math.cos(pts[0].lat * Math.PI / 180);
+  const xs = pts.map(p => p.lon * cosL), ys = pts.map(p => -p.lat);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   const k = Math.min((w - 2 * pad) / ((maxX - minX) || 1e-9), (h - 2 * pad) / ((maxY - minY) || 1e-9));
   const ox = (w - (maxX - minX) * k) / 2, oy = (h - (maxY - minY) * k) / 2;
-  const pts = s.filter((_, i) => i % 2 === 0 || i === s.length - 1).map((p, i) => ((p.lon * cosL - minX) * k + ox).toFixed(1) + ',' + ((-p.lat - minY) * k + oy).toFixed(1)).join(' ');
-  const first = pts.split(' ')[0].split(',');
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#F2F2F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${first[0]}" cy="${first[1]}" r="6" fill="#fff" stroke="#0b0b0b" stroke-width="2"/></svg>`;
+  const P = pts.map((p, i) => ((xs[i] - minX) * k + ox).toFixed(1) + ',' + ((ys[i] - minY) * k + oy).toFixed(1));
+  const line = (pp, col, wd) => `<polyline points="${pp.join(' ')}" fill="none" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let o = line(P, 'rgba(0,0,0,.5)', 8);
+  if (!colourAt) o += line(P, '#F2F2F2', 4);
+  else {
+    let cur = null, seg = [P[0]];
+    for (let i = 1; i < P.length; i++) {
+      const c = colourAt((pts[i - 1].d + pts[i].d) / 2);
+      if (cur !== null && c !== cur) { o += line(seg, cur, 4.5); seg = [P[i - 1]]; }
+      cur = c; seg.push(P[i]);
+    }
+    o += line(seg, cur, 4.5);
+  }
+  const f = P[0].split(',');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${o}<circle cx="${f[0]}" cy="${f[1]}" r="6" fill="#fff" stroke="#0b0b0b" stroke-width="2"/></svg>`;
 }
+// colours of a saved run (chunks: [from m, to m, pace s/km, filled])
+function runColourFn(r) {
+  if (!r || !Array.isArray(r.chunks) || !r.chunks.length || !r.dist) return null;
+  const avg = r.time / (r.dist / 1000);
+  return d => {
+    if (d > r.dist) return '#5E5E5E';
+    for (const c of r.chunks) if (d >= c[0] && d <= c[1]) return c[3] ? '#BDBDBD' : paceColour(c[2], avg);
+    return '#5E5E5E';
+  };
+}
+function summaryOf(r) {
+  const s = r.samples, n = s.length, N = Math.min(80, n - 1), pts = [];
+  for (let k = 0; k <= N; k++) { const p = s[Math.round(k * (n - 1) / N)]; pts.push({ lat: p.lat, lon: p.lon, d: p.d }); }
+  return { name: r.name, pts, km: r.total / 1000, gain: r.hasEle ? r.gain : null, hasEle: r.hasEle };
+}
+
 function renderRouteCard() {
-  const w = Math.max(280, $('routeThumb').clientWidth || 340);
-  $('routeThumb').innerHTML = routeShapeSvg(route, w, 120);
+  if (!route) return;
+  const pts = route.samples.filter((_, i) => i % 2 === 0 || i === route.samples.length - 1);
+  $('routeThumb').innerHTML = shapeSvg(pts, 353, 120, runColourFn(runsFor(route.id)[0]));
   $('routeName').textContent = route.name;
   $('routeKm').textContent = kmStr(route.total);
   $('routeGain').textContent = route.hasEle ? '+' + Math.round(route.gain) + ' m' : '';
-  $('routeSub').textContent = route.eleFilled ? 'Magasság pótolva' : route.hasEle ? (routeSrc.type === 'builtin' ? 'Mintaútvonal · magasság a fájlból' : 'Magasság a fájlból') : 'Nincs magasságadat: az emelkedő 0 % marad';
-  // sparkline
+  const srcTxt = routeSrc.type === 'builtin' ? 'Mintaútvonal' : routeSrc.type === 'drive' ? 'Google Drive' : 'Fájl a telefonról';
+  const eleTxt = route.eleFilled ? 'magasság pótolva' : route.hasEle ? 'magasság a fájlból' : 'nincs magasságadat, az emelkedő 0 % marad';
+  $('routeSub').textContent = srcTxt + ' · ' + eleTxt;
+  const best = bestFor(route.id, mode);
+  $('routeBest').innerHTML = best ? `<span>Legjobb</span><b>${clock(best.time)}</b>` : '';
   if (route.hasEle) {
     const s = route.samples, W = 110, H = 30, lo = route.eleMin, hi = Math.max(route.eleMax, lo + 30);
-    const pts = s.filter((_, i) => i % 3 === 0).map(p => (p.d / route.total * W).toFixed(1) + ',' + (H - 3 - (p.es - lo) / (hi - lo) * (H - 6)).toFixed(1)).join(' ');
-    $('routeSpark').innerHTML = `<polygon points="0,${H} ${pts} ${W},${H}" fill="#1E1E1E"/><polyline points="${pts}" fill="none" stroke="#8A8A8A" stroke-width="1.8"/>`;
+    const p = s.filter((_, i) => i % 3 === 0).map(q => (q.d / route.total * W).toFixed(1) + ',' + (H - 3 - (q.es - lo) / (hi - lo) * (H - 6)).toFixed(1)).join(' ');
+    $('routeSpark').innerHTML = `<polygon points="0,${H} ${p} ${W},${H}" fill="#1E1E1E"/><polyline points="${p}" fill="none" stroke="#8A8A8A" stroke-width="1.8"/>`;
   } else $('routeSpark').innerHTML = '';
 }
+
+// ----- runs: kept on the phone until the Sheet has them -----
+function migrateRuns() {
+  const runs = store.get('runs', []);
+  let changed = false;
+  runs.forEach(r => { if (!r.id) { r.id = 'r' + Number(r.at).toString(36); r.synced = false; changed = true; } });
+  if (changed) store.set('runs', runs);
+}
+function prune(runs) {
+  const synced = runs.filter(r => r.synced);
+  const drop = new Set(synced.slice(0, Math.max(0, synced.length - 100)).map(r => r.id));
+  return runs.filter(r => !drop.has(r.id));
+}
+function saveLocalRun(rec) { const runs = store.get('runs', []); runs.push(rec); store.set('runs', prune(runs)); }
+function pendingRuns() { return store.get('runs', []).filter(r => !r.synced); }
+function allRuns() {
+  const server = (lib && lib.futasok) || [], ids = new Set(server.map(r => r.id));
+  return server.concat(store.get('runs', []).filter(r => !ids.has(r.id)));
+}
+function runsFor(routeId) { return allRuns().filter(r => r.routeId === routeId).sort((a, b) => b.at - a.at); }
+function bestFor(routeId, m) {
+  let best = null;
+  for (const r of runsFor(routeId)) if (r.completed && r.mode === m && (!best || r.time < best.time)) best = r;
+  return best;
+}
+
+async function syncRuns() {
+  if (syncing || !cloud.linked) { updateSync(); return; }
+  syncing = true; updateSync();
+  try {
+    for (;;) {
+      const next = pendingRuns()[0];
+      if (!next) break;
+      const { synced, ...wire } = next;
+      const res = await cloud.saveRun(wire);
+      const runs = store.get('runs', []), x = runs.find(r => r.id === next.id);
+      if (x) x.synced = true;
+      store.set('runs', prune(runs));
+      log('Futás a táblázatban: ' + next.routeName + (res.mar ? ' (már bent volt)' : ''));
+    }
+    syncError = null;
+  } catch (e) { syncError = e; log('Feltöltés: ' + e.message); }
+  syncing = false;
+  updateSync();
+}
+function updateSync() {
+  const pend = pendingRuns().length;
+  $('syncLine').textContent = !cloud.linked ? (pend ? pend + ' futás van ezen a telefonon. Ha összekötöd a táblázattal, feltölti őket.' : '')
+    : syncing ? 'Feltöltés a táblázatba…'
+    : pend ? pend + ' futás vár feltöltésre' + (syncError ? ': ' + syncError.message : '.')
+    : 'Futásnapló: minden futás a táblázatban.';
+  if (shownRun) {
+    const x = store.get('runs', []).find(r => r.id === shownRun.id);
+    $('dSaved').textContent = !cloud.linked ? 'A futás mentve ezen a telefonon.'
+      : x && x.synced ? 'Mentve a Google-táblázatba ✓'
+      : syncing ? 'Mentés a táblázatba…'
+      : 'Ezen a telefonon mentve, a táblázatba később tölti fel.' + (syncError ? ' (' + syncError.message + ')' : '');
+  }
+}
+
+// ================= ROUTE PICKER =================
+function openRoutes() {
+  show('routes');
+  renderRoutes();
+  loadSampleSummary();
+  if (cloud.linked && (!lib || Date.now() - lib.at > 60000 || libError)) refreshLibrary();
+  syncRuns();
+}
+function closeRoutes() {
+  if (lib) store.set('seen', lib.utvonalak.map(r => r.id));
+  show('home'); setConnUI();
+}
+async function loadSampleSummary() {
+  if (sampleSummary) return;
+  try { const got = await routeText(SAMPLE); sampleSummary = summaryOf(buildRoute(parseGpx(got.text), 'builtin:' + SAMPLE.file)); renderRoutes(); } catch (e) {}
+}
+function routeKind(r) {
+  if (r.szint == null || !r.km) return '';
+  const k = r.szint / r.km;
+  return k >= 12 ? 'hilly' : k < 5 ? 'flat' : '';
+}
+function renderRoutes() {
+  const linked = cloud.linked, list = (lib && lib.utvonalak) || [];
+  const seen = new Set(store.get('seen', []) || []), isNew = r => !seen.has(r.id);
+  const ran = r => runsFor('drive:' + r.id).length > 0;
+  $('linkCard').classList.toggle('hidden', linked);
+  $('btnDrive').classList.toggle('hidden', !(linked && lib && lib.mappa));
+  $('btnRefresh').classList.toggle('hidden', !linked);
+  $('btnRefresh').classList.toggle('spin', libLoading);
+  const nNew = list.filter(isNew).length;
+  $('driveNew').textContent = nNew + ' új'; $('driveNew').classList.toggle('hidden', !nNew);
+
+  const counts = { all: list.length, hilly: list.filter(r => routeKind(r) === 'hilly').length, flat: list.filter(r => routeKind(r) === 'flat').length, fresh: list.filter(r => !ran(r)).length };
+  const labels = { all: 'Összes · ' + counts.all, hilly: 'Dombos', flat: 'Sík', fresh: 'Még nem futottam' };
+  if (filter !== 'all' && !counts[filter]) filter = 'all';
+  $('chips').classList.toggle('hidden', list.length < 2);
+  $('chips').innerHTML = Object.keys(labels).filter(k => k === 'all' || counts[k]).map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${labels[k]}</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b => { b.onclick = () => { filter = b.dataset.f; renderRoutes(); }; });
+
+  let msg = '', warn = false;
+  if (linked && libError) { msg = libError.message; warn = true; }
+  else if (linked && libLoading && !lib) msg = 'Útvonalak beolvasása a Drive-ról… Először minden GPX-et átnéz, ez fél percig is eltarthat.';
+  else if (linked && lib && !list.length) msg = 'A „' + (lib.mappa ? lib.mappa.nev : 'Runaway útvonalak') + '” mappa még üres. Tegyél bele GPX-fájlokat a Google Drive appból (a mappában + › Feltöltés), aztán frissíts.';
+  else if (linked && lib && lib.hatra) msg = 'Még ' + lib.hatra + ' GPX feldolgozása folyik…';
+  $('libMsg').textContent = msg; $('libMsg').classList.toggle('hidden', !msg); $('libMsg').classList.toggle('warn', warn);
+
+  const box = $('routeList'); box.innerHTML = '';
+  list.filter(r => filter === 'all' || (filter === 'fresh' ? !ran(r) : routeKind(r) === filter)).sort((a, b) => !!a.hiba - !!b.hiba).forEach(r => box.appendChild(routeCardEl({
+    key: 'drive:' + r.id, name: r.nev, km: r.km, gain: r.szint, hasEle: r.magassag, source: r.forras || 'Google Drive', error: r.hiba, isNew: isNew(r),
+    pts: r.alakzat && r.alakzat.map(a => ({ lat: a[0], lon: a[1], d: a[2] })),
+  }, () => pickRoute({ type: 'drive', id: r.id, modositva: r.modositva, name: r.nev }, 'drive:' + r.id))));
+  const sb = $('sampleList'); sb.innerHTML = '';
+  if (sampleSummary) sb.appendChild(routeCardEl({ key: 'builtin:' + SAMPLE.file, ...sampleSummary, source: 'Mintaútvonal · kézzel rajzolt' }, () => pickRoute(SAMPLE, 'builtin:' + SAMPLE.file)));
+  $('btnUnlink').classList.toggle('hidden', !linked);
+  updateSync();
+}
+function routeCardEl(c, onPick) {
+  const runs = runsFor(c.key), best = bestFor(c.key, mode);
+  const el = document.createElement('div');
+  el.className = 'rcard' + (c.error ? ' err' : '');
+  el.dataset.key = c.key;
+  const sub = c.error ? c.error : c.source + ' · ' + (runs.length ? runs.length + '× futottad' : 'még nem futottad');
+  if (c.error) {   // a file the script could not read: no outline, just the reason
+    el.innerHTML = `<div class="body"><div class="nm">${esc(c.name || 'Névtelen útvonal')}</div><div class="sub" style="white-space:normal">${esc(c.error)}. Javítsd vagy töröld a fájlt a Drive-mappában.</div></div>`;
+    return el;
+  }
+  const right = best ? `<div class="best"><span>Legjobb</span><b>${clock(best.time)}</b></div>` : '';
+  const tag = route && route.id === c.key ? '<span class="tagpill cur">KIVÁLASZTVA</span>' : c.isNew ? '<span class="tagpill">ÚJ</span>' : '';
+  const gain = c.gain != null ? '+' + Math.round(c.gain) + ' m' : c.hasEle === false && !c.error ? 'magasság nélkül' : '';
+  el.innerHTML = `<div class="th">${c.pts ? shapeSvg(c.pts, 353, 112, runColourFn(runs[0])) : ''}${tag}</div>
+    <div class="body"><div class="nm">${esc(c.name || 'Névtelen útvonal')}</div><div class="sub">${esc(sub)}</div>
+    <div class="meta"><div style="display:flex;align-items:baseline;gap:5px"><span class="km">${c.km ? num(c.km, 2) : '–'}</span><span class="muted small">km</span><span class="muted small" style="margin-left:6px">${gain}</span></div>${right}</div></div>`;
+  if (!c.error) el.onclick = onPick;
+  return el;
+}
+async function pickRoute(src, key) {
+  const el = [...document.querySelectorAll('#routes .rcard')].find(x => x.dataset.key === key);
+  if (el) el.classList.add('busy');
+  const ok = await loadRoute(src);
+  if (el) el.classList.remove('busy');
+  if (ok) closeRoutes();
+}
+
+$('btnRoutes').onclick = openRoutes;
+$('routeThumb').onclick = openRoutes;
+$('btnRoutesBack').onclick = closeRoutes;
+$('btnRefresh').onclick = () => { refreshLibrary(); syncRuns(); };
+$('btnDrive').onclick = () => { if (lib && lib.mappa) window.open(lib.mappa.url, '_blank'); };
+$('btnLinkSave').onclick = () => {
+  try {
+    if (!cloud.takeLink($('linkInput').value)) { alert('Ebben nincs benne az api= és a kulcs= rész. Másold ki újra a táblázatból (Runaway › Hozzáférési link).'); return; }
+    $('linkInput').value = ''; toast('Összekötve a Google-táblázattal');
+    lib = null; store.del('lib'); refreshLibrary(); syncRuns();
+  } catch (e) { alert(e.message); }
+};
+$('btnUnlink').onclick = () => {
+  if (!confirm('Leválasztod az appot a táblázatról? A már feltöltött futások a táblázatban maradnak.')) return;
+  cloud.unlink(); lib = null; store.del('lib'); renderRoutes();
+};
 $('gpxFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const text = await f.text();
-  loadRoute({ type: 'file', text, name: f.name });
   e.target.value = '';
+  if (await loadRoute({ type: 'file', text, name: f.name })) closeRoutes();
 };
-$('btnSample').onclick = () => loadRoute({ type: 'builtin', file: 'normafa-kilato-minta.gpx' });
 
 // ----- incline mode -----
 function setMode(m) {
   mode = m; store.set('mode', m);
-  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.mode) === m));
+  document.querySelectorAll('.modeSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.mode) === m));
+  if (route) renderRouteCard();
+  if (!$('routes').classList.contains('hidden')) renderRoutes();
   $('modeNote').textContent = m === 0 ? 'A gép emelkedőjét te állítod.' : m === 50 ? 'Az útvonal meredekségének a felét állítja be. Lejtőn 0 %.' : 'Az útvonal meredekségét állítja be, legfeljebb 12 %-ig. Lejtőn 0 %.';
 }
-document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => setMode(Number(b.dataset.mode)));
+document.querySelectorAll('.modeSeg button').forEach(b => b.onclick = () => setMode(Number(b.dataset.mode)));
 
 // ================= MAP =================
 let map = null, routeLine = null, doneLayer = null, kmLayer = null, meMarker = null, markerEl = null, followPausedUntil = 0;
@@ -226,12 +502,13 @@ function updateProfile() {
 // ================= RUN =================
 function newRun() {
   return { routeId: route.id, routeName: route.name, mode, startedAt: Date.now(), dist: 0, time: 0, climb: 0,
-    chunks: [], chunkStart: { d: 0, t: 0 }, lastTick: 0, finished: false, completed: false,
+    chunks: [], chunkStart: { d: 0, t: 0 }, kmTimes: [], lastTick: 0, finished: false, completed: false,
     autoIncline: mode > 0, lastInclineSent: null, lastInclineAt: 0, prevMachineIncline: null, lostAt: 0, lostSpeed: 0, everMoved: false };
 }
 function startRun(resumeData) {
   run = resumeData || newRun();
   run.lastTick = 0;
+  run.kmTimes = run.kmTimes || [];
   $('rName').textContent = route.name;
   $('rTotal').textContent = '/ ' + kmStr(route.total);
   $('rMode').textContent = run.mode ? '· ' + run.mode + ' %' : '';
@@ -247,6 +524,10 @@ function addDistance(speedKmh, dt, filled) {
   const before = run.dist;
   run.dist = Math.min(route.total, run.dist + speedKmh / 3.6 * dt);
   run.time += dt;
+  while (run.dist >= (run.kmTimes.length + 1) * 1000) {   // time at each full km, for the splits
+    const target = (run.kmTimes.length + 1) * 1000;
+    run.kmTimes.push(run.time - dt + dt * (target - before) / ((run.dist - before) || 1));
+  }
   if (route.hasEle && run.mode > 0) {
     const e0 = posAt(route, before).ele, e1 = posAt(route, run.dist).ele;
     if (e1 > e0) run.climb += (e1 - e0) * run.mode / 100;
@@ -340,9 +621,14 @@ function finishRun(completed) {
   run.finished = true; run.completed = completed;
   const c = run.chunkStart; if (run.dist - c.d > 1) run.chunks.push({ a: c.d, b: run.dist, pace: (run.time - c.t) / ((run.dist - c.d) / 1000) });
   if (run.mode > 0 && tm.connected) tm.setIncline(0);
-  const rec = { at: run.startedAt, routeId: run.routeId, routeName: run.routeName, dist: Math.round(run.dist), time: Math.round(run.time), climb: Math.round(run.climb), mode: run.mode, completed };
-  const runs = store.get('runs', []); runs.push(rec); store.set('runs', runs);
+  const splits = run.kmTimes.map((t, i) => Math.round(t - (i ? run.kmTimes[i - 1] : 0)));
+  const rec = { id: 'r' + run.startedAt.toString(36) + Math.random().toString(36).slice(2, 6), at: run.startedAt, routeId: run.routeId, routeName: run.routeName,
+    dist: Math.round(run.dist), time: Math.round(run.time), climb: Math.round(run.climb), mode: run.mode, completed, total: Math.round(route.total), splits,
+    chunks: run.chunks.map(c => [Math.round(c.a), Math.round(c.b), Math.round(c.pace), c.filled ? 1 : 0]), synced: false };
+  saveLocalRun(rec);
   store.del('current');
+  shownRun = rec;
+  syncRuns();
   log('Futás vége: ' + kmStr(run.dist) + ' km, ' + clock(run.time) + (completed ? ' (célba ért)' : ''));
   showDone(rec);
 }
@@ -359,6 +645,7 @@ function showDone(rec) {
   $('dKm').innerHTML = kmStr(rec.dist) + '<span class="muted small" style="font-style:normal;font-weight:500"> km</span>';
   $('dPace').textContent = paceStr(rec.time / (rec.dist / 1000));
   $('dClimb').textContent = '+' + rec.climb;
+  updateSync();
   // colored route on a small map
   setTimeout(() => {
     if (!window.L) return;
@@ -372,7 +659,7 @@ function showDone(rec) {
   }, 60);
   keepAwake(false);
 }
-$('btnDone').onclick = () => { run = null; show('home'); setConnUI(); };
+$('btnDone').onclick = () => { run = null; shownRun = null; show('home'); setConnUI(); renderRouteCard(); };
 $('btnDoneStop').onclick = () => tm.stop();
 
 // ================= LOOP =================
@@ -453,14 +740,19 @@ function checkResume() {
   $('resumeCard').classList.remove('hidden');
   $('resumeText').textContent = cur.run.routeName + ' · ' + kmStr(cur.run.dist) + ' km · ' + clock(cur.run.time);
   $('btnResume').onclick = async () => {
-    if (JSON.stringify(cur.routeSrc) !== JSON.stringify(routeSrc)) await loadRoute(cur.routeSrc);
+    if (JSON.stringify(cur.routeSrc) !== JSON.stringify(routeSrc)) { if (!(await loadRoute(cur.routeSrc))) return; }
     $('resumeCard').classList.add('hidden');
     startRun(cur.run);
   };
   $('btnDiscard').onclick = () => { store.del('current'); $('resumeCard').classList.add('hidden'); };
 }
-setMode(mode);
 log('Runaway indul' + (DEMO ? ' (demó, ' + TIME_SCALE + '× idő)' : '') + ' · ' + navigator.userAgent);
-loadRoute(routeSrc, true).then(checkResume);
+takeLinkFromAddress();
+migrateRuns();
+setMode(mode);
+loadRoute(routeSrc, true).then(ok => { if (!ok && routeSrc.type !== 'builtin') return loadRoute(SAMPLE, true); }).then(checkResume);
 setConnUI();
-if (DEMO) window.__runaway = { tm, get run() { return run; }, get route() { return route; } };
+if (cloud.linked) { refreshLibrary(); syncRuns(); }
+window.addEventListener('online', () => syncRuns());
+setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); }, 120000);
+if (DEMO) window.__runaway = { tm, cloud, get run() { return run; }, get route() { return route; }, get lib() { return lib; }, store };

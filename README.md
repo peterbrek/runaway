@@ -9,13 +9,82 @@ Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen lá
 Kipróbálás futópad nélkül: https://peterbrek.github.io/runaway/?demo (szimulált gép; `&x=20` gyorsítja az időt).
 
 1. **Csatlakozás** → válaszd a `PAFERS_…` eszközt. Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik.
-2. Útvonal: a beépített **Mintaútvonal** vagy **Másik GPX megnyitása** (pl. Stravából letöltött fájl).
+2. **Útvonalak:** a Google Drive-mappád GPX-fájljai, a beépített mintaútvonal, vagy egy GPX a telefonról.
 3. Emelkedő-követés: Ki / 50 % / 100 %.
 4. **Indulás**, majd a Start gomb elindítja a futópadot. A szünet a gépet is megállítja; befejezéshez tartsd lenyomva.
 
-Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/app.js` (képernyők, térkép, emelkedő-vezérlés), `routes/` (mintaútvonalak), `vendor/leaflet/`.
+Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/app.js` (képernyők, térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `routes/` (mintaútvonalak), `vendor/leaflet/`.
 
 A mintaútvonal (Normafa – Erzsébet-kilátó) kézzel rajzolt: a térképen közelítő, a magasság valós nagyságrendű (477–527 m).
+
+## Google Drive és táblázat
+
+Az útvonalak egy Drive-mappából jönnek, a futások egy Google-táblázatba kerülnek. Ehhez egyszer be kell állítani egy kis Google-szkriptet, ugyanúgy, mint a Fonalnál.
+
+### 1. Táblázat és szkript
+
+1. Hozz létre egy üres Google-táblázatot (pl. `sheets.new`), és nevezd el „Runaway”-nek.
+2. **Bővítmények › Apps Script** (Extensions › Apps Script).
+3. A `Code.gs` tartalmát cseréld le erre: [apps-script/Code.gs](apps-script/Code.gs) (a **Raw** gombbal könnyű kijelölni), és ments.
+4. A felső függvényválasztóban legyen kiválasztva a `setup`, és nyomd meg a **Futtatás** gombot.
+   - A Google engedélyt kér a táblázathoz és a Drive-hoz. Mivel ez a saját szkripted, megjelenik az „ellenőrizetlen alkalmazás” figyelmeztetés: **Speciális › Ugrás a(z) … oldalra**, majd **Engedélyezés**.
+   - Létrejön a **Futások** és az **Útvonalak** lap, a hozzáférési kulcs, és a Drive-od gyökerében a **Runaway útvonalak** mappa.
+5. **Telepítés › Új telepítés** (Deploy › New deployment), típusnak válaszd a **Webalkalmazást**.
+   - **Végrehajtás mint:** Én (Execute as: Me)
+   - **Hozzáférés:** Bárki (Who has access: Anyone)
+   - **Telepítés** után másold ki a `…/exec` végű címet.
+
+A „Bárki” csak azt jelenti, hogy a Google nem kér belépést. Kulcs nélkül a szkript nem ad ki adatot.
+
+### 2. Link a telefonra
+
+1. Töltsd újra a táblázatot. Megjelenik a **Runaway** menü.
+2. **Runaway › Címek beállítása:** először a webalkalmazás `/exec` címe, utána az app címe (üresen hagyva `https://peterbrek.github.io/runaway/`).
+3. Megjelenik a link. Küldd át magadnak (pl. Jegyzetekbe), másold ki, és illeszd be a **Bluefy** címsorába. Az app megjegyzi, utána a sima címen is a táblázatodat használja.
+   - Másik út: az appban **Útvonalak**, és a linket a „Kösd össze a Google Drive-val” mezőbe illeszted.
+
+Aki ismeri a linket, látja az útvonalaidat, és futást írhat a naplóba. Ha rossz kezekbe kerül: **Runaway › Új hozzáférési kulcs**, és az új linket nyisd meg a Bluefyban.
+
+### 3. Útvonalak a mappába
+
+- A GPX-fájlokat a **Runaway útvonalak** mappába tedd. iPhone-on: Google Drive app › a mappa › **+** › **Feltöltés** (a Fájlok appból, pl. a Stravából letöltött fájlt).
+- Az appban **Útvonalak** › frissítés gomb. Az első beolvasás minden fájlt átnéz, ez fél percig is eltarthat; utána csak az új vagy módosult fájlokat olvassa.
+- Az útvonal neve a GPX-ből jön, ha nincs benne, a fájlnévből. Az **Útvonalak** lap **Név** oszlopában átírhatod.
+- A választott útvonal a telefonon is megmarad (az utolsó ötöt tárolja), így térerő nélkül is elindul.
+- Másik mappát a **Runaway › Másik útvonalmappa választása** menüben adhatsz meg.
+
+### A táblázat
+
+A fejlécek szövegét ne írd át, mert a szkript ezek alapján olvas. Az oszlopok sorrendje szabadon változtatható.
+
+**Futások** (soronként egy futás, az app írja):
+
+| Oszlop | Tartalom |
+|---|---|
+| ID | Rejtett, a futás azonosítója. Ezzel szűri ki, ha ugyanazt a futást kétszer küldené. |
+| Dátum | A futás kezdete. |
+| Útvonal, Útvonal ID | Az útvonal neve; az azonosító rejtett. |
+| Emelkedő | Ki, 50 % vagy 100 %. A csúcsok csak azonos beállításon belül számítanak. |
+| Táv (km), Idő, Tempó (/km), Szint (m) | A futás adatai. A szint a gép emelkedője szerint megmászott méter. |
+| Célba ért | igen, ha végigfutottad az útvonalat. |
+| Útvonal hossza (km) | A teljes útvonal. |
+| Részidők (mp/km) | Kilométerenkénti idők másodpercben. |
+| Idő (mp), Tempócsíkok | Rejtett: pontos idő és 50 méterenkénti tempó a térkép színezéséhez. |
+
+**Útvonalak** (a szkript tölti ki a mappa GPX-eiből): ID, Név, Fájl, Táv (km), Szint (m), Magasság, Forrás (pl. Strava), Módosítva, Feltöltve, és rejtve az alakzat és a magasságprofil a kártyákhoz.
+
+### Ha később új `Code.gs`-t kapsz
+
+Csere az Apps Scriptben, mentés, majd **Telepítés › Telepítések kezelése**, a ceruza ikon, a verziónál **Új verzió**, és **Telepítés**. Így a cím és a link nem változik.
+
+### Ha nem működik
+
+- **„A webalkalmazás nem adatot küldött”:** a telepítésnél a Hozzáférés nem „Bárki”, vagy még a régi kód fut. Nézd meg a beállítást, és csinálj **Új verziót**.
+- **„Nincs hozzáférés”:** a kulcs megváltozott. Nyisd meg az új linket (**Runaway › Hozzáférési link**).
+- **„Ehhez frissíteni kell a Code.gs-t”:** az app újabb, mint a szkript. Cseréld le a `Code.gs`-t, majd **Új verzió**.
+- **„A szkript nem táblázathoz tartozik”:** a szkriptet nem a táblázatból hoztad létre. Nyisd meg a táblázatot, és onnan a **Bővítmények › Apps Script** menüvel készítsd el újra.
+- **Egy útvonal kártyáján „Hiba”:** a fájl nem olvasható GPX-ként. Javítsd vagy töröld a mappából.
+- **A futás „később tölti fel”:** nem volt kapcsolat a táblázattal. Az app a következő megnyitáskor vagy az Útvonalak frissítésekor újra próbálja; addig a telefonon marad.
 
 ## Bluetooth-teszt
 
