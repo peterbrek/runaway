@@ -61,7 +61,7 @@
 <body>
   <div class="row between">
     <span class="brand">RUNAWAY</span>
-    <span class="muted small" id="ver">Bluetooth-teszt · v3</span>
+    <span class="muted small" id="ver">Bluetooth-teszt · v4</span>
   </div>
   <h1 style="margin-top:6px">Futópad-teszt</h1>
 
@@ -480,7 +480,7 @@ function startPolling() {
   }, 500);
   log('Adatlekérés indul (fél mp-enként: 55 0d 0a ff…)');
 }
-let pafLogged = 0;
+let pafLogged = 0, lastSig = '';
 function onPafersData(dv) {
   packet();
   const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
@@ -492,10 +492,11 @@ function onPafersData(dv) {
   }
   if (b.length !== 13) { log('<< más csomag (' + b.length + ' bájt): ' + hex(dv)); showBytes(dv); return; }
   if (b.length === 13) {
-    let sp = b[9] + b[10] / 100;
-    const raw = sp;
-    if (sp <= 1.0001) sp = 0;
-    setSpeed(sp, raw);
+    // this machine reports 0 when stopped and 1,0 right after Start, so 1,0 is a real speed
+    const sp = b[9] + b[10] / 100;
+    const sig = b[9] + ',' + b[10] + ',' + b[11];
+    if (sig !== lastSig) { log(`Változás: sebesség-bájtok ${b[9]} és ${b[10]} (hex ${hex(dv).split(' ').slice(9, 11).join(' ')}), emelkedő ${b[11]} %  [${hex(dv)}]`); lastSig = sig; }
+    setSpeed(sp);
     setIncl(b[11]);
     distSource = 'számolt';
   }
@@ -690,7 +691,7 @@ $('btnPafQuery').onclick = async () => {
   await pafersCmd([0x55, 0x1f, 0x01, 0xff], 'lekérdezés 1f');
 };
 function allText() {
-  return ['Runaway Bluetooth-teszt v3', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
+  return ['Runaway Bluetooth-teszt v4', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
     'Megszakadások: ' + drops + ' · leghosszabb kiesés: ' + fmtNum(longestGap / 1000, 1) + ' mp · érintés nélkül: ' + fmtTime((Date.now() - lastTouch) / 1000),
     '', '--- Szolgáltatások ---', $('svcText').textContent, '', '--- Napló ---', ...logLines].join('\n');
 }
