@@ -61,7 +61,7 @@
 <body>
   <div class="row between">
     <span class="brand">RUNAWAY</span>
-    <span class="muted small" id="ver">Bluetooth-teszt · v2</span>
+    <span class="muted small" id="ver">Bluetooth-teszt · v3</span>
   </div>
   <h1 style="margin-top:6px">Futópad-teszt</h1>
 
@@ -103,17 +103,32 @@
   </div>
 
   <div class="card">
-    <details id="ctlBox">
-      <summary>Emelkedő és stop próbája</summary>
-      <div class="warnbox">Csak lassú sétánál próbáld, és maradjon rajtad a biztonsági kulcs. A teszt a sebességhez nem nyúl, azt a gépen állítod.</div>
-      <div class="muted" style="margin-top:12px">Emelkedő beállítása</div>
+    <details id="ctlBox" open>
+      <summary>Vezérlés próbája</summary>
+      <div class="warnbox">Csak lassú sétánál próbáld, a biztonsági kulcs legyen rajtad. A teszt legfeljebb 14 km/h-t enged.</div>
+      <label class="switch" style="margin-top:6px"><span><b>A gép START/STOP gombja működjön</b><br><span class="muted small">Ha a gombot megnyomod, az app továbbítja a parancsot</span></span><input type="checkbox" id="swConsole" checked></label>
+      <div class="btns">
+        <button class="primary" id="btnStart" style="flex:1">Start</button>
+        <button class="danger" id="btnStop" style="flex:1">Stop</button>
+      </div>
+      <div class="muted" style="margin-top:14px">Sebesség <span class="small" id="spdTarget"></span></div>
+      <div class="btns">
+        <button data-spd="2">2</button><button data-spd="3">3</button><button data-spd="4">4</button><button data-spd="6">6</button><button data-spd="8">8</button>
+        <button id="btnSpdDown">− 1</button><button id="btnSpdUp">+ 1</button>
+      </div>
+      <div class="btns"><button id="btnSpdProbe">Kísérlet: 3,5 km/h?</button></div>
+      <div class="muted small" style="margin-top:6px">A Pafers gépek egész km/h-t biztosan értenek. A kísérleti gomb azt nézi meg, tud-e a gép fél km/h-t: utána írd meg, mit mutat a kijelző.</div>
+      <div class="muted" style="margin-top:14px">Emelkedő</div>
       <div class="btns">
         <button data-incl="0">0 %</button><button data-incl="1">1 %</button><button data-incl="2">2 %</button><button data-incl="4">4 %</button>
         <button id="btnInclDown">− 1</button><button id="btnInclUp">+ 1</button>
       </div>
-      <div class="muted small" id="inclInfo" style="margin-top:8px"></div>
-      <div class="btns" style="margin-top:14px"><button class="danger wide" id="btnStop">Futópad megállítása az appból</button></div>
-      <div class="btns" id="pafExtra" style="display:none"><button id="btnPafQuery">Extra lekérdezés (ha nem jön adat)</button></div>
+      <label class="switch" style="margin-top:6px" id="qzRow"><span><b>Emelkedő előtt sebesség-parancs</b><br><span class="muted small">Ha az emelkedő magában nem működik, kapcsold be</span></span><input type="checkbox" id="swQz"></label>
+      <div class="muted small" id="inclInfo" style="margin-top:4px"></div>
+      <div class="btns" id="pafExtra" style="display:none;margin-top:14px">
+        <button id="btnPafInit">Indítás előtti beállítás (álló gépnél)</button>
+        <button id="btnPafQuery">Extra lekérdezés</button>
+      </div>
     </details>
   </div>
 
@@ -159,6 +174,10 @@
 // ---------- constants ----------
 // every UUID as a full lowercase string: some browsers reject the short number form
 const u16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
+// Bluefy reports UUIDs in capitals and standard ones in short form (180A): bring them to one form
+const normU = u => { u = String(u).toLowerCase(); if (/^[0-9a-f]{4}$/.test(u)) return '0000' + u + '-0000-1000-8000-00805f9b34fb'; if (/^[0-9a-f]{8}$/.test(u)) return u + '-0000-1000-8000-00805f9b34fb'; return u; };
+const PAF_N4 = '72d70004-501f-46f7-95f9-23846ee1aba3', PAF_C7 = '72d70007-501f-46f7-95f9-23846ee1aba3';
+let svcMap = {};
 const FTMS = u16(0x1826), TD = u16(0x2acd), FEAT = u16(0x2acc), SPEED_RANGE = u16(0x2ad4), INCL_RANGE = u16(0x2ad5), CP = u16(0x2ad9), STATUS = u16(0x2ada), TRAIN = u16(0x2ad3);
 const PAF_SVC = '72d70001-501f-46f7-95f9-23846ee1aba3';
 const PAF_W = '72d70002-501f-46f7-95f9-23846ee1aba3';
@@ -182,7 +201,7 @@ const logLines = [];
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
 const hex = dv => Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)).map(b => b.toString(16).padStart(2, '0')).join(' ');
-const uuidName = u => { const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/.exec(u); const s = m ? parseInt(m[1], 16) : null; return (s && NAMES[s]) ? `${NAMES[s]} (0x${m[1]})` : u; };
+const uuidName = u => { u = normU(u); const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/.exec(u); const s = m ? parseInt(m[1], 16) : null; return (s && NAMES[s]) ? `${NAMES[s]} (0x${m[1]})` : u; };
 const fmtTime = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 const fmtNum = (v, d = 1) => v.toFixed(d).replace('.', ',');
 function log(msg) {
@@ -297,15 +316,16 @@ async function discover() {
   catch (e) { log('getPrimaryServices hiba: ' + e.message); }
   const dump = [];
   const have = new Set();
+  svcMap = {};
   for (const s of services) {
-    have.add(s.uuid);
+    have.add(normU(s.uuid)); svcMap[normU(s.uuid)] = s;
     dump.push('● ' + uuidName(s.uuid));
     try {
       const chars = await s.getCharacteristics();
       for (const c of chars) {
         const p = c.properties, props = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => p[k]).join(', ');
         let extra = '';
-        if (p.read && s.uuid.startsWith('0000180a')) {
+        if (p.read && normU(s.uuid).startsWith('0000180a')) {
           try { const v = await c.readValue(); extra = ' = "' + new TextDecoder().decode(v.buffer).replace(/\0/g, '') + '"'; } catch (e) {}
         }
         dump.push('   └ ' + uuidName(c.uuid) + '  [' + props + ']' + extra);
@@ -326,6 +346,7 @@ async function discover() {
   $('lostBanner').style.display = 'none';
   $('btnConnect').disabled = true; $('knownBox').style.display = 'none';
   $('pafExtra').style.display = proto === 'Pafers' ? 'flex' : 'none';
+  $('qzRow').style.display = proto === 'Pafers' ? 'flex' : 'none';
   $('pollRow').style.display = proto === 'Pafers' ? 'flex' : 'none';
 }
 
@@ -351,37 +372,43 @@ function onTdEvt(ev) { onFtmsData(ev.target.value); }
 function onStEvt(ev) { log('Gép állapot: ' + statusName(ev.target.value)); }
 function onCpEvt(ev) { const v = ev.target.value; log('<< vezérlés válasz: ' + hex(v) + (v.getUint8(0) === 0x80 ? (v.getUint8(2) === 1 ? ' (sikeres)' : ' (elutasítva, kód ' + v.getUint8(2) + ')') : '')); }
 function onPafEvt(ev) { onPafersData(ev.target.value); }
+async function findChar(svc, uuid) {
+  const cs = await svc.getCharacteristics();
+  const c = cs.find(x => normU(x.uuid) === uuid);
+  if (!c) throw new Error('nincs ilyen jellemző: ' + uuid);
+  return c;
+}
 async function setupFtms() {
-  const s = await server.getPrimaryService(FTMS);
+  const s = svcMap[FTMS] || await server.getPrimaryService(FTMS);
   ftms = { s };
   try {
-    const f = await (await s.getCharacteristic(FEAT)).readValue();
+    const f = await (await findChar(s, FEAT)).readValue();
     const mf = f.getUint32(0, true), tf = f.getUint32(4, true);
     const has = (v, b) => (v >> b) & 1 ? 'igen' : 'nem';
     log(`Funkciók: táv ${has(mf, 2)}, emelkedő ${has(mf, 3)}, pulzus ${has(mf, 10)}, eltelt idő ${has(mf, 12)} · cél-emelkedő állítható: ${has(tf, 1)}, cél-sebesség állítható: ${has(tf, 0)}`);
   } catch (e) { log('Feature olvasás: ' + e.message); }
   try {
-    const r = await (await s.getCharacteristic(INCL_RANGE)).readValue();
+    const r = await (await findChar(s, INCL_RANGE)).readValue();
     inclRange = { min: r.getInt16(0, true) / 10, max: r.getInt16(2, true) / 10, step: r.getUint16(4, true) / 10 };
     log(`Emelkedő tartomány: ${inclRange.min} – ${inclRange.max} %, lépés ${inclRange.step} %`);
     $('inclInfo').textContent = `A gép szerint: ${fmtNum(inclRange.min)} – ${fmtNum(inclRange.max)} %, ${fmtNum(inclRange.step)} %-os lépésekben`;
   } catch (e) { log('Emelkedő tartomány: ' + e.message); }
   try {
-    const r = await (await s.getCharacteristic(SPEED_RANGE)).readValue();
+    const r = await (await findChar(s, SPEED_RANGE)).readValue();
     log(`Sebesség tartomány: ${r.getUint16(0, true) / 100} – ${r.getUint16(2, true) / 100} km/h`);
   } catch (e) { log('Sebesség tartomány: ' + e.message); }
   try {
-    ftms.td = await s.getCharacteristic(TD);
+    ftms.td = await findChar(s, TD);
     ftms.td.removeEventListener('characteristicvaluechanged', onTdEvt); ftms.td.addEventListener('characteristicvaluechanged', onTdEvt);
     await ftms.td.startNotifications(); log('Treadmill Data értesítések bekapcsolva');
   } catch (e) { log('Treadmill Data: ' + e.message); }
   try {
-    ftms.st = await s.getCharacteristic(STATUS);
+    ftms.st = await findChar(s, STATUS);
     ftms.st.removeEventListener('characteristicvaluechanged', onStEvt); ftms.st.addEventListener('characteristicvaluechanged', onStEvt);
     await ftms.st.startNotifications();
   } catch (e) { log('Machine Status: ' + e.message); }
   try {
-    ftms.cp = await s.getCharacteristic(CP);
+    ftms.cp = await findChar(s, CP);
     ftms.cp.removeEventListener('characteristicvaluechanged', onCpEvt); ftms.cp.addEventListener('characteristicvaluechanged', onCpEvt);
     await ftms.cp.startNotifications(); log('Vezérlőcsatorna kész');
   } catch (e) { log('Control Point: ' + e.message); }
@@ -423,14 +450,23 @@ async function ftmsControl(bytes, label) {
 }
 
 // ---------- Pafers ----------
+function onPafN4(ev) { packet(); log('<< csatorna 4: ' + hex(ev.target.value)); }
+function onPafC7(ev) { packet(); log('<< csatorna 7: ' + hex(ev.target.value)); }
 async function setupPafers() {
-  const s = await server.getPrimaryService(PAF_SVC);
+  const s = svcMap[PAF_SVC] || await server.getPrimaryService(PAF_SVC);
   paf = { s };
-  paf.w = await s.getCharacteristic(PAF_W);
-  paf.n = await s.getCharacteristic(PAF_N);
+  const cs = await s.getCharacteristics();
+  const by = u => cs.find(x => normU(x.uuid) === u);
+  paf.w = by(PAF_W); paf.n = by(PAF_N); paf.n4 = by(PAF_N4); paf.c7 = by(PAF_C7);
+  if (!paf.w || !paf.n) { log('HIBA: a Pafers írási vagy értesítési csatornája hiányzik'); return; }
   paf.n.removeEventListener('characteristicvaluechanged', onPafEvt); paf.n.addEventListener('characteristicvaluechanged', onPafEvt);
   await paf.n.startNotifications();
-  log('Pafers értesítések bekapcsolva');
+  log('Pafers értesítések bekapcsolva (csatorna 3)');
+  for (const [c, f, name] of [[paf.n4, onPafN4, '4'], [paf.c7, onPafC7, '7']]) {
+    if (!c) continue;
+    try { c.removeEventListener('characteristicvaluechanged', f); c.addEventListener('characteristicvaluechanged', f); await c.startNotifications(); log('Figyelés: csatorna ' + name); }
+    catch (e) { log('Csatorna ' + name + ' nem figyelhető: ' + errStr(e)); }
+  }
   startPolling();
   $('srcNote').textContent = 'A Pafers protokoll nem küld távot: az app a sebességből számolja.';
   $('inclInfo').textContent = 'A Pafers gépek egész százalékban állítják az emelkedőt.';
@@ -448,7 +484,13 @@ let pafLogged = 0;
 function onPafersData(dv) {
   packet();
   const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-  if (b.length === 4 && b[0] === 0x55 && b[1] === 0x09) { log('<< a gép ' + (b[3] ? 'START' : 'STOP') + ' gombját megnyomták [' + hex(dv) + ']'); return; }
+  if (b.length === 4 && b[0] === 0x55 && b[1] === 0x09 && b[2] === 0x01) {
+    const isStart = b[3] === 0x01;
+    log('<< a gép ' + (isStart ? 'START' : 'STOP') + ' gombját megnyomták [' + hex(dv) + ']');
+    if ($('swConsole').checked) pafersCmd([0x55, 0x0a, 0x01, isStart ? 0x01 : 0x02], (isStart ? 'start' : 'stop') + ' (a gép gombjáról továbbítva)');
+    return;
+  }
+  if (b.length !== 13) { log('<< más csomag (' + b.length + ' bájt): ' + hex(dv)); showBytes(dv); return; }
   if (b.length === 13) {
     let sp = b[9] + b[10] / 100;
     const raw = sp;
@@ -590,20 +632,57 @@ $('btnDisconnect').onclick = () => { manualDisconnect = true; clearTimeout(recon
 $('swAwake').onchange = e => setAwake(e.target.checked);
 $('swPoll').onchange = () => { if ($('swPoll').checked) startPolling(); else { clearInterval(pollTimer); log('Adatlekérés kikapcsolva'); } };
 $('swReconnect').onchange = e => log('Automatikus újracsatlakozás: ' + (e.target.checked ? 'be' : 'ki'));
-function setInclTarget(p) {
+const MAX_TEST_SPEED = 14;
+let targetSpeed = null;
+function needProto() { if (proto === 'FTMS' || proto === 'Pafers') return true; log('Előbb csatlakozz egy FTMS vagy Pafers géphez'); return false; }
+function setSpeedTarget(v) {
+  if (!needProto()) return;
+  v = Math.max(1, Math.min(MAX_TEST_SPEED, Math.round(v)));
+  targetSpeed = v; $('spdTarget').textContent = '· utoljára kért: ' + v + ' km/h';
+  if (proto === 'FTMS') { const x = Math.round(v * 100); ftmsControl([0x02, x & 0xff, (x >> 8) & 0xff], 'sebesség → ' + v + ' km/h'); }
+  else pafersCmd([0x55, 0x0f, 0x02, v, 0x00], 'sebesség → ' + v + ' km/h');
+}
+async function setInclTarget(p) {
+  if (!needProto()) return;
   if (inclRange) p = Math.min(inclRange.max, Math.max(inclRange.min, p));
   p = Math.max(0, Math.min(proto === 'Pafers' ? 12 : 15, p));
-  if (proto === 'FTMS') { const v = Math.round(p * 10); ftmsControl([0x03, v & 0xff, (v >> 8) & 0xff], 'emelkedő → ' + p + ' %'); }
-  else if (proto === 'Pafers') pafersCmd([0x55, 0x11, 0x01, Math.round(p)], 'emelkedő → ' + Math.round(p) + ' %');
-  else log('Előbb csatlakozz egy FTMS vagy Pafers géphez');
+  if (proto === 'FTMS') { const v = Math.round(p * 10); ftmsControl([0x03, v & 0xff, (v >> 8) & 0xff], 'emelkedő → ' + p + ' %'); return; }
+  if ($('swQz').checked) {
+    const keep = Math.max(1, Math.min(MAX_TEST_SPEED, Math.round(targetSpeed ?? (lastSpeed || 1))));
+    await pafersCmd([0x55, 0x0f, 0x02, keep, 0x00], 'sebesség megtartása ' + keep + ' km/h (emelkedő előtt)');
+    await new Promise(r => setTimeout(r, 400));
+  }
+  pafersCmd([0x55, 0x11, 0x01, Math.round(p)], 'emelkedő → ' + Math.round(p) + ' %');
 }
+document.querySelectorAll('[data-spd]').forEach(b => b.onclick = () => setSpeedTarget(Number(b.dataset.spd)));
+$('btnSpdUp').onclick = () => setSpeedTarget((targetSpeed ?? Math.round(lastSpeed || 1)) + 1);
+$('btnSpdDown').onclick = () => setSpeedTarget((targetSpeed ?? Math.round(lastSpeed || 1)) - 1);
+$('btnSpdProbe').onclick = () => {
+  if (!needProto()) return;
+  if (proto === 'FTMS') { ftmsControl([0x02, 0x5e, 0x01], 'sebesség → 3,5 km/h'); return; }
+  // 03 05: as hundredths this is 3,05 km/h, as tenths 3,5 km/h; neither reading can jump far
+  targetSpeed = 3; pafersCmd([0x55, 0x0f, 0x02, 0x03, 0x05], 'kísérlet: 03 05 (3,05 vagy 3,5 km/h?)');
+};
+$('btnStart').onclick = () => {
+  if (!needProto()) return;
+  if (proto === 'FTMS') ftmsControl([0x07], 'start');
+  else pafersCmd([0x55, 0x0a, 0x01, 0x01], 'start');
+};
+$('btnPafInit').onclick = async () => {
+  if (proto !== 'Pafers') return;
+  if (lastSpeed > 0 && !confirm('A gép most mozog. A beállítás megállítja. Folytatod?')) return;
+  const seq = [[0x55, 0xbb, 0x01, 0xff], [0x55, 0x0c, 0x01, 0xff], [0x55, 0x1f, 0x01, 0xff], [0x55, 0x0d, 0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+    [0x55, 0x0a, 0x01, 0x02], [0x55, 0x01, 0x06, 0x39, 0x01, 0x32, 0x19, 0xa5, 0x32], [0x55, 0x15, 0x01, 0x00], [0x55, 0x0f, 0x02, 0x01, 0x00], [0x55, 0x11, 0x01, 0x00], [0x55, 0x08, 0x01, 0x01]];
+  for (const c of seq) { await pafersCmd(c, 'indítás előtti beállítás'); await new Promise(r => setTimeout(r, 150)); }
+  log('Indítás előtti beállítás kész');
+};
 document.querySelectorAll('[data-incl]').forEach(b => b.onclick = () => setInclTarget(Number(b.dataset.incl)));
 $('btnInclUp').onclick = () => setInclTarget((curIncl ?? 0) + 1);
 $('btnInclDown').onclick = () => setInclTarget((curIncl ?? 0) - 1);
 $('btnStop').onclick = () => {
+  if (!needProto()) return;
   if (proto === 'FTMS') ftmsControl([0x08, 0x01], 'stop');
-  else if (proto === 'Pafers') pafersCmd([0x55, 0x0a, 0x01, 0x02], 'stop');
-  else log('Előbb csatlakozz egy FTMS vagy Pafers géphez');
+  else pafersCmd([0x55, 0x0a, 0x01, 0x02], 'stop');
 };
 $('btnPafQuery').onclick = async () => {
   await pafersCmd([0x55, 0xbb, 0x01, 0xff], 'lekérdezés bb');
@@ -611,7 +690,7 @@ $('btnPafQuery').onclick = async () => {
   await pafersCmd([0x55, 0x1f, 0x01, 0xff], 'lekérdezés 1f');
 };
 function allText() {
-  return ['Runaway Bluetooth-teszt v2', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
+  return ['Runaway Bluetooth-teszt v3', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
     'Megszakadások: ' + drops + ' · leghosszabb kiesés: ' + fmtNum(longestGap / 1000, 1) + ' mp · érintés nélkül: ' + fmtTime((Date.now() - lastTouch) / 1000),
     '', '--- Szolgáltatások ---', $('svcText').textContent, '', '--- Napló ---', ...logLines].join('\n');
 }
@@ -634,13 +713,14 @@ function installDemo() {
   const mkChar = (uuid, props, onWrite) => ({ uuid, properties: props, _l: [],
     addEventListener(t, f) { if (!this._l.includes(f)) this._l.push(f); }, removeEventListener(t, f) { this._l = this._l.filter(x => x !== f); }, startNotifications: async function () { return this; },
     writeValue: async (d) => onWrite && onWrite(new Uint8Array(d.buffer || d)), writeValueWithResponse: async (d) => onWrite && onWrite(new Uint8Array(d.buffer || d)), readValue: async () => new DataView(new TextEncoder().encode('BH').buffer) });
-  const notify = mkChar(PAF_N, { notify: true });
-  const wr = mkChar(PAF_W, { write: true, writeWithoutResponse: true }, b => {
+  const notify = mkChar(PAF_N.toUpperCase(), { notify: true }); window.__demoNotify = notify;
+  const wr = mkChar(PAF_W.toUpperCase(), { write: true, writeWithoutResponse: true }, b => {
+    window.__demoWrites = (window.__demoWrites || []).concat([Array.from(b)]);
     if (b[1] === 0x11) incl = b[3];
     if (b[1] === 0x0d) { sp = Math.min(10.5, sp + 0.4); const p = new Uint8Array([0x55, 0x0d, 0x0a, 0, 0, 0, 0, 0, 0, Math.floor(sp), Math.round((sp % 1) * 100), incl, 0x5a]); const dv = new DataView(p.buffer); notify._l.forEach(f => f({ target: { value: dv } })); }
   });
-  const svc = { uuid: PAF_SVC, getCharacteristics: async () => [wr, notify], getCharacteristic: async u => u === PAF_W ? wr : notify };
-  const info = { uuid: '0000180a-0000-1000-8000-00805f9b34fb', getCharacteristics: async () => [mkChar('00002a29-0000-1000-8000-00805f9b34fb', { read: true })] };
+  const svc = { uuid: PAF_SVC.toUpperCase(), getCharacteristics: async () => [notify, wr, mkChar(PAF_N4.toUpperCase(), { notify: true }), mkChar(PAF_C7.toUpperCase(), { write: true, indicate: true })] };
+  const info = { uuid: '180A', getCharacteristics: async () => [mkChar('2A29', { read: true })] };
   const dev = { name: 'PAFERS_4903FC', id: 'demo', _l: [], addEventListener(t, f) { this._l.push(f); }, removeEventListener() {},
     gatt: { get connected() { return connected; }, connect: async () => { connected = true; return { getPrimaryServices: async () => [info, svc], getPrimaryService: async () => svc }; }, disconnect() { connected = false; dev._l.forEach(f => f()); } } };
   Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => dev, getDevices: async () => [dev], setScreenDimEnabled: async () => true }, configurable: true });
