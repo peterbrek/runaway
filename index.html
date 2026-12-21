@@ -132,7 +132,47 @@
   #done { overflow-y: auto; display: block; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); }
   .done-time { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 120px; line-height: .84; letter-spacing: -1.5px; padding-right: 8px; margin-top: 10px; }
   .badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-size: 13px; font-weight: 800; letter-spacing: .5px; margin-top: 14px; }
-  .done-stats { display: grid; grid-template-columns: 1.15fr 1fr 0.9fr; gap: 8px; margin-top: 16px; }
+  .done-stats { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr 1.1fr; gap: 6px; margin-top: 16px; }
+  .done-stats .v { font-size: 30px; white-space: nowrap; }
+  .done-stats .u { font-size: 12px; color: var(--muted); font-style: normal; font-weight: 500; font-family: Inter, sans-serif; margin-left: 3px; }
+  .done-cmp { margin-top: 8px; font-size: 14px; line-height: 1.4; color: #C8C8C8; }
+  .done-cmp b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 21px; color: #fff; }
+  .neon, .done-cmp b.neon { color: var(--neon); }
+  .badge.grey { background: #262626; color: #fff; }
+  .sec-title { margin-top: 18px; font-size: 14px; font-weight: 600; }
+  .newbadges { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .newbadges::-webkit-scrollbar { display: none; }
+  .nb { flex: 1 0 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .nb .t { font-size: 12px; font-weight: 700; } .nb .s { font-size: 11px; color: var(--muted); margin-top: -4px; }
+  .prlist .pr { min-height: 46px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #1C1C1C; }
+  .prlist .pr:last-child { border-bottom: none; }
+  .prlist .pr > span:first-child { font-size: 14px; color: #C8C8C8; }
+  .prlist .pr b { margin-left: auto; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; }
+  .prlist .rn { display: flex; flex-direction: column; min-width: 0; padding: 6px 0; } .prlist .rn small { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  #dPRs .prlist { margin-top: 6px; }
+  .split { display: grid; grid-template-columns: 70px 1fr 52px; align-items: center; gap: 10px; height: 30px; font-size: 13px; color: #C8C8C8; }
+  .split .bar { height: 8px; border-radius: 99px; background: #1A1A1A; overflow: hidden; } .split .bar i { display: block; height: 100%; border-radius: 99px; }
+  .split b { text-align: right; font-family: 'Barlow Condensed', sans-serif; font-size: 19px; font-weight: 700; color: #fff; }
+  .split.fast .l, .split.fast b { color: var(--neon); }
+  #dSplits { margin-top: 6px; }
+  .pbar { display: block; margin-top: 12px; height: 6px; border-radius: 99px; background: #262626; overflow: hidden; }
+  .pbar i { display: block; height: 100%; width: 0; background: var(--neon); border-radius: 99px; transition: width .6s; }
+  #badgeCard .newpill { margin-left: 4px; }
+
+  /* ---------- badges ---------- */
+  #badges { overflow-y: auto; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 30px); display: block; }
+  .bigtotal { display: flex; align-items: baseline; gap: 5px; } .bigtotal span:first-child { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 72px; line-height: .88; padding-right: 4px; }
+  .bigtotal .u { font-size: 16px; font-weight: 600; color: var(--muted); }
+  .minis { display: flex; gap: 14px; text-align: right; } .minis div { display: flex; flex-direction: column; } .minis b { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 700; line-height: 1; } .minis span { font-size: 11px; color: var(--muted); }
+  .bsec { margin-top: 22px; }
+  .bhead { display: flex; align-items: baseline; gap: 8px; } .bhead .sq { width: 9px; height: 9px; border-radius: 3px; align-self: center; } .bhead b { font-size: 16px; white-space: nowrap; } .bhead .cnt { margin-left: auto; flex-shrink: 0; white-space: nowrap; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; color: #C8C8C8; }
+  .bhead .muted { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .bgrid { margin-top: 12px; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 16px; column-gap: 4px; }
+  .bitem { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .bitem .m { position: relative; } .bitem .nw { position: absolute; right: -8px; top: -6px; padding: 1px 6px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-size: 10px; font-weight: 800; letter-spacing: .4px; }
+  .bitem .t { font-size: 12.5px; font-weight: 600; line-height: 1.2; } .bitem .s { margin-top: -3px; font-size: 11px; color: var(--muted); line-height: 1.25; }
+  .bitem.locked .t { color: #8A8A8A; } .bitem.locked .s { color: #6E6E6E; }
+  #bChips { margin-top: 14px; }
   .done-map { position: relative; height: 220px; border-radius: 16px; overflow: hidden; margin-top: 16px; background: #101511; }
   .warnbox { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #2A1508; border: 1px solid var(--warn); color: #F2C7A8; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
@@ -196,8 +236,15 @@
   </div>
 
   <button class="primary wide go" id="btnGo" disabled>Indulás</button>
-  <div class="row" style="margin-top:16px">
-    <span class="muted small" id="homeHint"></span>
+  <div class="muted small" id="homeHint" style="margin-top:10px;min-height:16px"></div>
+
+  <div class="card" id="badgeCard" style="cursor:pointer">
+    <div class="row"><h2>Jelvények</h2><span class="small muted" id="hBadgeCount"></span></div>
+    <div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span class="km" id="hTotalKm">0</span><span class="muted small">km összesen a gépen</span><span style="margin-left:auto;color:var(--muted);font-size:20px">›</span></div>
+    <div class="pbar"><i id="hBar"></i></div>
+    <div class="small muted" id="hNext" style="margin-top:7px"></div>
+  </div>
+  <div class="row" style="margin-top:6px;justify-content:flex-end">
     <button id="btnLog" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Napló</button>
   </div>
 </section>
@@ -280,19 +327,45 @@
 
 <!-- ================= DONE ================= -->
 <section id="done" class="screen hidden">
-  <div class="muted small" id="dWhen"></div>
-  <div style="font-size:20px;font-weight:700;margin-top:6px" id="dName"></div>
+  <div class="muted small"><span id="dWhen"></span><span id="dSaved"></span></div>
+  <div style="font-size:19px;font-weight:700;margin-top:6px" id="dName"></div>
   <div class="badge" id="dBadge">CÉLBA ÉRTÉL</div>
   <div class="done-time" id="dTime">0:00</div>
+  <div class="done-cmp" id="dCompare"></div>
   <div class="done-stats">
-    <div class="stat"><div class="v it" id="dKm" style="font-weight:800">0,00<span class="muted small" style="font-style:normal"> km</span></div><div class="l">Táv</div></div>
-    <div class="stat"><div class="v" id="dPace">–</div><div class="l">Átlagtempó</div></div>
-    <div class="stat"><div class="v" id="dClimb">+0</div><div class="l">Szint (m)</div></div>
+    <div class="stat"><div class="v it" id="dKm" style="font-weight:800">0,00</div><div class="l">Táv</div></div>
+    <div class="stat"><div class="v" id="dPace">–</div><div class="l">Tempó</div></div>
+    <div class="stat"><div class="v" id="dClimb">+0</div><div class="l">Szint</div></div>
+    <div class="stat"><div class="v" id="dFast">–</div><div class="l">Legjobb km</div></div>
   </div>
   <div class="warnbox hidden" id="dRunning"><span>A futópad még megy.</span><button class="primary" id="btnDoneStop">Stop</button></div>
-  <div class="done-map"><div id="doneMap"></div></div>
-  <div class="muted small" id="dSaved" style="margin-top:10px">A futás mentve ezen a telefonon.</div>
+  <div class="done-map"><div id="doneMap"></div><div class="chip" style="right:8px;top:8px;z-index:500"><span class="legend">gyors<i></i>lassú</span></div></div>
+  <div id="dNewWrap" class="hidden"><div class="sec-title row"><span id="dNewTitle">Új jelvény</span><span class="muted small">Jelvények ›</span></div><div class="newbadges" id="dNew"></div></div>
+  <div id="dPRs"></div>
+  <div id="dSplitsWrap" class="hidden"><div class="sec-title">Részidők</div><div id="dSplits"></div></div>
+  <div class="muted small" id="dSyncErr" style="margin-top:12px"></div>
   <button class="primary wide" id="btnDone" style="margin-top:18px">Kész</button>
+</section>
+
+<!-- ================= BADGES ================= -->
+<section id="badges" class="screen hidden">
+  <div class="topbar"><button class="back" id="btnBadgesBack">‹ Vissza</button></div>
+  <h1 style="margin-top:2px">Jelvények</h1>
+  <div class="muted" id="bSummary" style="font-size:14px;margin-top:4px"></div>
+  <div class="card">
+    <div class="row" style="align-items:flex-end">
+      <div><div class="small muted">Összesen a gépen</div><div class="bigtotal"><span id="bKm">0</span><span class="u">km</span></div></div>
+      <div class="minis"><div><b id="bRuns">0</b><span>futás</span></div><div><b id="bClimb">0</b><span>m szint</span></div></div>
+    </div>
+    <div class="pbar"><i id="bBar"></i></div>
+    <div class="small muted" id="bNext" style="margin-top:7px"></div>
+  </div>
+  <div class="chips" id="bChips"></div>
+  <div id="bSections"></div>
+  <h2 class="section">Egyéni csúcsok</h2>
+  <div class="card prlist" id="bPRs"></div>
+  <h2 class="section">Útvonal-csúcsok</h2>
+  <div class="card prlist" id="bRoutes"></div>
 </section>
 
 <!-- ================= LOG ================= -->
@@ -302,6 +375,6 @@
 </section>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="js/app.js?v=2"></script>
+<script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

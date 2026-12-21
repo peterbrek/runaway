@@ -1,8 +1,9 @@
 // Runaway – pick a route (Google Drive folder, sample or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=2';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=2';
-import { Cloud } from './cloud.js?v=2';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=3';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=3';
+import { Cloud } from './cloud.js?v=3';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=3';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -43,7 +44,7 @@ let run = null;          // the run in progress
 let lastSaved = 0;
 
 function show(id) {
-  ['home', 'routes', 'run', 'done'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['home', 'routes', 'run', 'done', 'badges'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   if (id === 'run' && map) setTimeout(() => map.invalidateSize(), 50);
 }
 
@@ -118,6 +119,7 @@ async function refreshLibrary() {
   libLoading = false;
   renderRoutes();
   if (route) renderRouteCard();
+  renderBadgeCard();
 }
 
 // ----- GPX texts of Drive routes, kept on the phone (the last five) -----
@@ -298,10 +300,11 @@ function updateSync() {
     : 'Futásnapló: minden futás a táblázatban.';
   if (shownRun) {
     const x = store.get('runs', []).find(r => r.id === shownRun.id);
-    $('dSaved').textContent = !cloud.linked ? 'A futás mentve ezen a telefonon.'
-      : x && x.synced ? 'Mentve a Google-táblázatba ✓'
-      : syncing ? 'Mentés a táblázatba…'
-      : 'Ezen a telefonon mentve, a táblázatba később tölti fel.' + (syncError ? ' (' + syncError.message + ')' : '');
+    const ok = cloud.linked && x && x.synced;
+    $('dSaved').innerHTML = !cloud.linked ? ' · mentve a telefonon'
+      : ok ? ' · mentve a naplóba <span class="neon">✓</span>'
+      : syncing ? ' · mentés a naplóba…' : ' · a telefonon mentve';
+    $('dSyncErr').textContent = cloud.linked && !ok && !syncing ? 'A táblázatba később tölti fel' + (syncError ? ' (' + syncError.message + ').' : '.') : '';
   }
 }
 
@@ -635,18 +638,53 @@ function finishRun(completed) {
 
 // ================= DONE =================
 let doneMap = null;
+const TROPHY = '<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2 h10 v3 a5 5 0 0 1 -10 0 Z M9 10 v4 M5.5 16 h7" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FLAG = '<svg width="14" height="16" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 17 V2 M3 2.5 h9 l-2 3 l2 3 h-9" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const modeTxt = m => m ? m + ' %-os emelkedővel' : 'emelkedő nélkül';
+const signedClock = d => (d < 0 ? '−' : '+') + clock(Math.abs(d));
+
 function showDone(rec) {
   show('done');
+  const runs = allRuns(), res = routeResult(runs, rec), ev = evaluate(runs);
   const d = new Date(rec.at);
-  $('dWhen').textContent = (rec.completed ? 'Célba értél · ' : 'Futás vége · ') + d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' }) + ' ' + d.toTimeString().slice(0, 5) + (rec.mode ? ' · ' + rec.mode + ' %-os emelkedő-követés' : '');
+  $('dWhen').textContent = (rec.completed ? 'Célba értél · ' : 'Futás vége · ') + d.toTimeString().slice(0, 5) + ' · ' + (rec.mode ? rec.mode + ' %' : 'emelkedő nélkül');
   $('dName').textContent = rec.routeName;
-  $('dBadge').textContent = rec.completed ? 'CÉLBA ÉRTÉL' : 'FUTÁS VÉGE';
+  const pill = $('dBadge');
+  pill.className = 'badge' + (res.kind === 'partial' ? ' grey' : '');
+  pill.innerHTML = res.kind === 'record' ? TROPHY + 'ÚJ PÁLYACSÚCS' : res.kind === 'first' ? FLAG + 'ELSŐ TELJESÍTÉS' : res.kind === 'partial' ? 'FUTÁS VÉGE' : 'CÉLBA ÉRTÉL';
   $('dTime').textContent = clock(rec.time);
-  $('dKm').innerHTML = kmStr(rec.dist) + '<span class="muted small" style="font-style:normal;font-weight:500"> km</span>';
+  $('dCompare').innerHTML =
+    res.kind === 'record' ? `<b class="neon">${signedClock(res.delta)}</b>&nbsp; az eddigi legjobbadhoz (${clock(res.prevBest)})`
+    : res.kind === 'slower' ? `<b>${signedClock(res.delta)}</b>&nbsp; a pályacsúcshoz képest (${clock(res.prevBest)}) · ${res.rank}. legjobb időd`
+    : res.kind === 'first' ? `Első teljes futásod ezen az útvonalon ${modeTxt(rec.mode)}. Ez most a pályacsúcs, legközelebb ehhez méred magad.`
+    : 'Nem értél célba: a pályacsúcs csak a teljes útvonallal számít.' + (res.prevBest ? ` Pályacsúcs: ${clock(res.prevBest)}.` : '');
+  $('dKm').innerHTML = kmStr(rec.dist) + '<span class="u">km</span>';
   $('dPace').textContent = paceStr(rec.time / (rec.dist / 1000));
-  $('dClimb').textContent = '+' + rec.climb;
+  $('dClimb').innerHTML = '+' + rec.climb + '<span class="u">m</span>';
+  const fastest = rec.splits && rec.splits.length ? Math.min(...rec.splits) : null;
+  $('dFast').textContent = fastest ? paceStr(fastest) : '–';
+
+  // new badges and personal records from this run
+  const fresh = ev.badges.filter(b => b.earnedRun === rec.id);
+  const secColour = Object.fromEntries(SECTIONS.map(s => [s.id, s.colour]));
+  $('dNewWrap').classList.toggle('hidden', !fresh.length);
+  $('dNewTitle').textContent = fresh.length === 1 ? '1 új jelvény' : fresh.length + ' új jelvény';
+  $('dNew').innerHTML = fresh.map(b => `<div class="nb">${medalSvg(secColour[b.sec], b.mk, 'done', 0, 60)}<div class="t">${esc(b.title)}</div><div class="s">${esc(b.sub)}</div></div>`).join('');
+  const prs = ev.prEvents.filter(p => p.run === rec.id && p.prev !== null);
+  $('dPRs').innerHTML = prs.length ? '<div class="sec-title">Új egyéni csúcs</div><div class="prlist">' + prs.map(p => `<div class="pr"><span>${PR_LABELS[p.k]}</span><span class="newpill">ÚJ</span><b>${prValue(p.k, p.v)}</b></div>`).join('') + '</div>' : '';
+
+  // km splits, coloured like the map
+  const sp = (rec.splits || []).slice();
+  const rest = rec.dist - sp.length * 1000, restTime = rec.time - sp.reduce((a, b) => a + b, 0);
+  const rows = sp.map((t, i) => ({ label: (i + 1) + '. km', pace: t }));
+  if (rest > 100 && restTime > 0) rows.push({ label: '+' + num(rest / 1000, 2) + ' km', pace: restTime / (rest / 1000) });
+  $('dSplitsWrap').classList.toggle('hidden', rows.length < 2);
+  if (rows.length >= 2) {
+    const avg = rec.time / (rec.dist / 1000), lo = Math.min(...rows.map(r => r.pace)), hi = Math.max(...rows.map(r => r.pace));
+    $('dSplits').innerHTML = rows.map(r => `<div class="split${r.pace === lo && sp.length > 1 ? ' fast' : ''}"><span class="l">${r.label}</span><span class="bar"><i style="width:${(45 + 55 * (hi > lo ? (hi - r.pace) / (hi - lo) : 1)).toFixed(0)}%;background:${paceColour(r.pace, avg)}"></i></span><b>${paceStr(r.pace)}</b></div>`).join('');
+  }
   updateSync();
-  // colored route on a small map
+  // coloured route on a small map
   setTimeout(() => {
     if (!window.L) return;
     if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); L.tileLayer(TILE, { attribution: ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(doneMap); }
@@ -659,8 +697,62 @@ function showDone(rec) {
   }, 60);
   keepAwake(false);
 }
-$('btnDone').onclick = () => { run = null; shownRun = null; show('home'); setConnUI(); renderRouteCard(); };
+$('btnDone').onclick = () => { run = null; shownRun = null; show('home'); setConnUI(); renderRouteCard(); renderBadgeCard(); };
 $('btnDoneStop').onclick = () => tm.stop();
+$('dNewWrap').onclick = () => openBadges('done');
+
+// ================= BADGES =================
+let badgesFrom = 'home', badgeFilter = 'all';
+function seenBadges() { return new Set(store.get('badgesSeen', [])); }
+function renderBadgeCard() {
+  const ev = evaluate(allRuns()), seen = seenBadges();
+  const got = ev.badges.filter(b => b.state === 'done'), nNew = got.filter(b => !seen.has(b.id)).length;
+  $('hBadgeCount').innerHTML = got.length + ' / ' + ev.badges.length + (nNew ? ` <span class="newpill">${nNew} új</span>` : '');
+  $('hTotalKm').textContent = num(ev.S.dist / 1000, ev.S.dist >= 100000 ? 0 : 1);
+  $('hBar').style.width = ev.nextDist ? (ev.nextDist.progress * 100).toFixed(1) + '%' : '100%';
+  $('hNext').textContent = !ev.S.count ? 'Még nincs futásod. Az első jelvény 10 km-nél jár.' : ev.nextDist ? 'Következő jelvény: ' + ev.nextDist.badge.title + ' · ' + ev.nextDist.left : 'Minden táv-jelvény megvan.';
+}
+function openBadges(from) {
+  badgesFrom = from || 'home';
+  show('badges');
+  $('badges').scrollTop = 0;
+  renderBadges();
+}
+function closeBadges() {
+  const ev = evaluate(allRuns());
+  store.set('badgesSeen', ev.badges.filter(b => b.state === 'done').map(b => b.id));
+  show(badgesFrom === 'done' && shownRun ? 'done' : 'home');
+  renderBadgeCard();
+}
+function renderBadges() {
+  const ev = evaluate(allRuns()), seen = seenBadges();
+  const got = ev.badges.filter(b => b.state === 'done'), going = ev.badges.filter(b => b.state === 'progress');
+  const nNew = got.filter(b => !seen.has(b.id)).length;
+  $('bSummary').innerHTML = got.length + ' / ' + ev.badges.length + ' megszerezve' + (nNew ? ` · <span class="neon">${nNew} új</span>` : '');
+  $('bKm').textContent = num(ev.S.dist / 1000, ev.S.dist >= 100000 ? 0 : 1);
+  $('bRuns').textContent = ev.S.count;
+  $('bClimb').textContent = thousands(ev.S.climb);
+  $('bBar').style.width = ev.nextDist ? (ev.nextDist.progress * 100).toFixed(1) + '%' : '100%';
+  $('bNext').textContent = ev.nextDist ? 'Következő jelvény: ' + ev.nextDist.badge.title + ' · ' + ev.nextDist.left : 'Minden táv-jelvény megvan.';
+  const chips = { all: 'Mind · ' + ev.badges.length, done: 'Megszerzett · ' + got.length, progress: 'Folyamatban · ' + going.length };
+  $('bChips').innerHTML = Object.keys(chips).map(k => `<button data-f="${k}" class="${badgeFilter === k ? 'on' : ''}">${chips[k]}</button>`).join('');
+  $('bChips').querySelectorAll('button').forEach(b => { b.onclick = () => { badgeFilter = b.dataset.f; renderBadges(); }; });
+  $('bSections').innerHTML = SECTIONS.map(sec => {
+    const all = ev.badges.filter(b => b.sec === sec.id), items = all.filter(b => badgeFilter === 'all' || b.state === badgeFilter);
+    if (!items.length) return '';
+    const n = all.filter(b => b.state === 'done').length;
+    return `<div class="bsec"><div class="bhead"><span class="sq" style="background:${sec.colour}"></span><b>${sec.name}</b><span class="muted small">${sec.sub}</span><span class="cnt">${n} / ${all.length}</span></div>
+      <div class="bgrid">${items.map(b => { const isNew = b.state === 'done' && !seen.has(b.id); return `<div class="bitem ${b.state}"><div class="m">${medalSvg(sec.colour, b.mk, b.state, b.progress, 60)}${isNew ? '<span class="nw">ÚJ</span>' : ''}</div><div class="t">${esc(b.title)}</div><div class="s${isNew ? ' neon' : ''}">${esc(b.sub)}</div></div>`; }).join('')}</div></div>`;
+  }).join('');
+  const prKeys = Object.keys(PR_LABELS).filter(k => ev.prs[k]);
+  $('bPRs').innerHTML = prKeys.length ? prKeys.map(k => `<div class="pr"><span>${PR_LABELS[k]}</span><span class="muted small">${dateTxt(ev.prs[k].at)}</span><b>${prValue(k, ev.prs[k].v)}</b></div>`).join('')
+    : '<div class="note">Az első futásod után itt látod a leggyorsabb kilométeredet, a leghosszabb futásodat és a többi csúcsot.</div>';
+  $('bRoutes').innerHTML = ev.routeBests.length ? ev.routeBests.map(r => `<div class="pr"><span class="rn">${esc(r.name)}<small>${r.mode ? r.mode + ' %' : 'emelkedő nélkül'} · ${r.count} futás</small></span><b>${clock(r.time)}</b></div>`).join('')
+    : '<div class="note">Ha végigfutsz egy útvonalat, itt látod a legjobb idődet rajta, emelkedő-beállításonként.</div>';
+}
+$('badgeCard').onclick = () => openBadges('home');
+$('btnBadgesBack').onclick = closeBadges;
+
 
 // ================= LOOP =================
 function render() {
@@ -752,6 +844,7 @@ migrateRuns();
 setMode(mode);
 loadRoute(routeSrc, true).then(ok => { if (!ok && routeSrc.type !== 'builtin') return loadRoute(SAMPLE, true); }).then(checkResume);
 setConnUI();
+renderBadgeCard();
 if (cloud.linked) { refreshLibrary(); syncRuns(); }
 window.addEventListener('online', () => syncRuns());
 setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); }, 120000);

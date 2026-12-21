@@ -13,7 +13,11 @@ Kipróbálás futópad nélkül: https://peterbrek.github.io/runaway/?demo (szim
 3. Emelkedő-követés: Ki / 50 % / 100 %.
 4. **Indulás**, majd a Start gomb elindítja a futópadot. A szünet a gépet is megállítja; befejezéshez tartsd lenyomva.
 
-Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/app.js` (képernyők, térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `routes/` (mintaútvonalak), `vendor/leaflet/`.
+**Célba értél képernyő:** az idő, és hogy pályacsúcs lett-e (az eddigi legjobbadhoz képest, ugyanazon az emelkedő-beállításon), első teljesítés vagy hányadik legjobb időd. Alatta táv, tempó, szint, legjobb km, a tempó szerint színezett útvonal, az új jelvények, az új egyéni csúcsok és a kilométerenkénti részidők.
+
+**Jelvények** (a kezdőképernyő alján): 25 jelvény négy csoportban. **Táv** (összesen 10–2 500 km), **Szint** (250–5 000 m és az Everest, a gép emelkedője szerint megmászott méter), **Útvonalak** (első útvonal, pályacsúcs, 5 pályacsúcs, 10 km-es útvonal végig, 5 és 10 különböző útvonal), **Csúcsok és sorozatok** (5 km, 10 km és félmaraton egyben, 3 és 8 hét egymás után legalább egy futással, 12 futás egy hónapban). Itt vannak az egyéni csúcsok (leggyorsabb 1, 5 és 10 km, leghosszabb futás, legtöbb szint) és az útvonal-csúcsok is. Mindent a futásnaplóból számol, külön nem tárol semmit.
+
+Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/badges.js` (jelvények, egyéni és útvonal-csúcsok), `js/app.js` (képernyők, térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `routes/` (mintaútvonalak), `vendor/leaflet/`.
 
 A mintaútvonal (Normafa – Erzsébet-kilátó) kézzel rajzolt: a térképen közelítő, a magasság valós nagyságrendű (477–527 m).
 
