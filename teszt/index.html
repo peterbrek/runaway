@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Runaway · Bluetooth-teszt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --neon: #D4FF3F; --bg: #000; --card: #121212; --line: #222; --muted: #9A9A9A; --warn: #FF8A3D; --bad: #FF5A4E; --ok: #3DDC84; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: #fff; font-family: Inter, system-ui, -apple-system, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px); max-width: 560px; margin: 0 auto; }
+  .cond { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+  h1 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 40px; line-height: 1; }
+  .brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px; font-size: 18px; color: var(--neon); }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .between { justify-content: space-between; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .small { font-size: 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #555; flex-shrink: 0; }
+  .dot.on { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  button { font: inherit; border: none; border-radius: 99px; padding: 12px 18px; font-weight: 700; font-size: 15px; background: #222; color: #fff; cursor: pointer; }
+  button:active { opacity: .75; }
+  button:disabled { opacity: .35; }
+  .primary { background: var(--neon); color: #0b0b0b; }
+  .danger { background: #3a1410; color: #FFB4A8; border: 1px solid #6b2a22; }
+  .wide { width: 100%; padding: 16px; font-size: 17px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .big { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 76px; line-height: .9; }
+  .val { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px; line-height: 1; }
+  .unit { font-size: 13px; color: var(--muted); margin-left: 3px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 8px; margin-top: 14px; }
+  .lab { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .banner { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #2A1508; border: 1px solid var(--warn); color: #FFD2B3; font-size: 14px; }
+  .banner b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .bytes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .byte { background: #1a1a1a; border-radius: 8px; padding: 5px 0; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .byte i { display: block; font-style: normal; font-size: 10px; color: #777; }
+  .byte.chg { background: #2b3410; color: var(--neon); }
+  pre { margin: 10px 0 0; background: #0b0b0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.45; max-height: 340px; overflow: auto; white-space: pre-wrap; word-break: break-all; color: #cfcfcf; }
+  details summary { cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: '＋'; float: right; color: var(--muted); }
+  details[open] summary::after { content: '－'; }
+  .note { font-size: 13px; line-height: 1.45; color: #cfcfcf; }
+  .warnbox { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #1d1408; border: 1px solid #4a3212; color: #F2C7A8; font-size: 13px; line-height: 1.4; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .switch:first-of-type { border-top: none; }
+  input[type=checkbox] { width: 46px; height: 28px; appearance: none; -webkit-appearance: none; background: #333; border-radius: 99px; position: relative; flex-shrink: 0; transition: background .15s; }
+  input[type=checkbox]::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
+  input[type=checkbox]:checked { background: var(--neon); }
+  input[type=checkbox]:checked::after { left: 21px; background: #0b0b0b; }
+  .kv { display: flex; justify-content: space-between; font-size: 14px; padding: 5px 0; }
+  .kv span:last-child { font-weight: 600; }
+  textarea.copy { position: fixed; left: -9999px; top: 0; }
+</style>
+</head>
+<body>
+  <div class="row between">
+    <span class="brand">RUNAWAY</span>
+    <span class="muted small" id="ver">Bluetooth-teszt · v1</span>
+  </div>
+  <h1 style="margin-top:6px">Futópad-teszt</h1>
+
+  <div class="card" id="envCard">
+    <div class="row"><span class="dot" id="envDot"></span><span id="envText">Böngésző ellenőrzése…</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row between">
+      <div class="row"><span class="dot" id="connDot"></span><b id="connText">Nincs kapcsolat</b></div>
+      <span class="muted small" id="protoText"></span>
+    </div>
+    <div class="muted" id="devText" style="margin-top:4px">Kapcsold be a futópadot, és zárd be az nRF Connectet meg a gép saját appját.</div>
+    <div class="btns">
+      <button class="primary wide" id="btnConnect">Csatlakozás a futópadhoz</button>
+    </div>
+    <div class="btns" id="knownBox" style="display:none"></div>
+    <div class="btns">
+      <button id="btnAll">Minden eszköz mutatása</button>
+      <button id="btnDisconnect" disabled>Bontás</button>
+    </div>
+  </div>
+
+  <div class="banner" id="lostBanner"><b>Kapcsolat megszakadt · újracsatlakozás…</b>A futópad valószínűleg megy tovább. Megállítani most csak a gépen tudod.</div>
+
+  <div class="card">
+    <div class="row between"><span class="muted">Sebesség a gépről</span><span class="muted small" id="ageText">–</span></div>
+    <div class="row" style="align-items:baseline;margin-top:4px"><span class="big" id="vSpeed">–</span><span class="unit" style="font-size:16px">km/h</span></div>
+    <div class="grid">
+      <div><div class="val" id="vIncl">–<span class="unit">%</span></div><div class="lab">Emelkedő</div></div>
+      <div><div class="val" id="vDist">–<span class="unit">km</span></div><div class="lab" id="lDist">Táv</div></div>
+      <div><div class="val" id="vTime">–</div><div class="lab">Idő</div></div>
+      <div><div class="val" id="vPace">–</div><div class="lab">Tempó /km</div></div>
+      <div><div class="val" id="vHr">–</div><div class="lab">Pulzus</div></div>
+      <div><div class="val" id="vRate">–</div><div class="lab">Adat / mp</div></div>
+    </div>
+    <div class="muted small" id="srcNote" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <details id="ctlBox">
+      <summary>Emelkedő és stop próbája</summary>
+      <div class="warnbox">Csak lassú sétánál próbáld, és maradjon rajtad a biztonsági kulcs. A teszt a sebességhez nem nyúl, azt a gépen állítod.</div>
+      <div class="muted" style="margin-top:12px">Emelkedő beállítása</div>
+      <div class="btns">
+        <button data-incl="0">0 %</button><button data-incl="1">1 %</button><button data-incl="2">2 %</button><button data-incl="4">4 %</button>
+        <button id="btnInclDown">− 1</button><button id="btnInclUp">+ 1</button>
+      </div>
+      <div class="muted small" id="inclInfo" style="margin-top:8px"></div>
+      <div class="btns" style="margin-top:14px"><button class="danger wide" id="btnStop">Futópad megállítása az appból</button></div>
+      <div class="btns" id="pafExtra" style="display:none"><button id="btnPafQuery">Extra lekérdezés (ha nem jön adat)</button></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;font-size:16px">Képernyő és kapcsolat</div>
+    <label class="switch"><span><b>Képernyő ébren tartása</b><br><span class="muted small" id="awakeInfo">–</span></span><input type="checkbox" id="swAwake" checked></label>
+    <label class="switch"><span><b>Automatikus újracsatlakozás</b><br><span class="muted small">Megszakadáskor 2 mp-enként próbálkozik</span></span><input type="checkbox" id="swReconnect" checked></label>
+    <label class="switch" id="pollRow" style="display:none"><span><b>Adatlekérés fél mp-enként</b><br><span class="muted small">A Pafers gépek erre küldenek adatot</span></span><input type="checkbox" id="swPoll" checked></label>
+    <div class="kv"><span class="muted">Érintés nélkül eltelt idő</span><span id="idleText" class="cond" style="font-size:20px">0:00</span></div>
+    <div class="kv"><span class="muted">Megszakadások</span><span id="dropText">0</span></div>
+    <div class="kv"><span class="muted">Leghosszabb kiesés</span><span id="gapText">–</span></div>
+    <div class="kv"><span class="muted">Pótolt táv (becslés)</span><span id="fillText">–</span></div>
+  </div>
+
+  <div class="card" id="pktCard" style="display:none">
+    <div class="row between"><b>Utolsó adatcsomag</b><span class="muted small" id="pktLen"></span></div>
+    <div class="bytes" id="pktBytes"></div>
+    <div class="muted small" style="margin-top:8px">A zölddel kiemelt bájtok változtak az előző csomaghoz képest. Ha a gép kijelzőjén lévő számokat összeveted velük, kiderül, melyik bájt mit jelent.</div>
+  </div>
+
+  <div class="card">
+    <details id="svcBox">
+      <summary>A gép szolgáltatásai</summary>
+      <pre id="svcText">Csatlakozás után itt jelenik meg, milyen Bluetooth-szolgáltatásokat kínál a gép.</pre>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="row between"><b>Napló</b><span class="muted small" id="logCount">0 sor</span></div>
+    <div class="btns">
+      <button class="primary" id="btnCopy">Napló másolása</button>
+      <button id="btnShare">Megosztás</button>
+      <button id="btnClear">Törlés</button>
+    </div>
+    <div class="muted small" style="margin-top:8px">A teszt végén másold ki a naplót, és illeszd be nekem a chatbe.</div>
+    <pre id="logText"></pre>
+  </div>
+
+  <textarea class="copy" id="copyArea" aria-hidden="true"></textarea>
+
+<script>
+'use strict';
+// ---------- constants ----------
+const FTMS = 0x1826, TD = 0x2acd, FEAT = 0x2acc, SPEED_RANGE = 0x2ad4, INCL_RANGE = 0x2ad5, CP = 0x2ad9, STATUS = 0x2ada, TRAIN = 0x2ad3;
+const PAF_SVC = '72d70001-501f-46f7-95f9-23846ee1aba3';
+const PAF_W = '72d70002-501f-46f7-95f9-23846ee1aba3';
+const PAF_N = '72d70003-501f-46f7-95f9-23846ee1aba3';
+const OPTIONAL = [FTMS, PAF_SVC, 0x180a, 0x180d, 0x180f, 0x1814, 0x1816, 0x1818, 0xfff0, 0xffe0, 0xfee7,
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '0000ffe0-0000-1000-8000-00805f9b34fb'];
+const NAMES = { 0x1826: 'Fitness Machine (FTMS)', 0x180a: 'Device Information', 0x180d: 'Heart Rate', 0x180f: 'Battery', 0x1814: 'Running Speed and Cadence', 0x1816: 'Cycling Speed and Cadence', 0x1818: 'Cycling Power',
+  0x2acd: 'Treadmill Data', 0x2acc: 'Fitness Machine Feature', 0x2ad4: 'Supported Speed Range', 0x2ad5: 'Supported Inclination Range', 0x2ad9: 'Fitness Machine Control Point', 0x2ada: 'Fitness Machine Status', 0x2ad3: 'Training Status',
+  0x2a29: 'Manufacturer Name', 0x2a24: 'Model Number', 0x2a26: 'Firmware Revision', 0x2a28: 'Software Revision', 0x2a27: 'Hardware Revision', 0x2a25: 'Serial Number' };
+const DEMO = new URLSearchParams(location.search).has('demo');
+
+// ---------- state ----------
+let device = null, server = null, proto = null, manualDisconnect = false;
+let ftms = {}, paf = {}, writeQueue = Promise.resolve(), pending = 0;
+let lastPacketAt = 0, packetTimes = [], lastSpeed = 0, curIncl = null, inclRange = null;
+let distKm = 0, distSource = '', machineDistM = null, runSeconds = 0, lastTick = 0, hr = null;
+let drops = 0, longestGap = 0, filledKm = 0, lostAt = 0, reconnectTimer = null, pollTimer = null;
+let prevBytes = null, wakeLock = null, lastTouch = Date.now();
+const t0 = Date.now();
+const logLines = [];
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const hex = dv => Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+const uuidName = u => { const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/.exec(u); const s = m ? parseInt(m[1], 16) : null; return (s && NAMES[s]) ? `${NAMES[s]} (0x${m[1]})` : u; };
+const fmtTime = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const fmtNum = (v, d = 1) => v.toFixed(d).replace('.', ',');
+function log(msg) {
+  const t = (Date.now() - t0) / 1000;
+  const line = `${fmtTime(Math.floor(t))}.${String(Math.floor((t % 1) * 10))}  ${msg}`;
+  logLines.push(line); if (logLines.length > 1500) logLines.splice(0, logLines.length - 1500);
+  $('logText').textContent = logLines.slice(-250).join('\n');
+  $('logText').scrollTop = 1e9;
+  $('logCount').textContent = logLines.length + ' sor';
+}
+function setConn(state, text) {
+  $('connDot').className = 'dot ' + (state === 'on' ? 'on' : state === 'warn' ? 'warn' : state === 'bad' ? 'bad' : '');
+  $('connText').textContent = text;
+}
+function bt() { return navigator.bluetooth; }
+
+// ---------- environment ----------
+function checkEnv() {
+  const ua = navigator.userAgent;
+  log('Böngésző: ' + ua);
+  if (!bt()) {
+    $('envDot').className = 'dot bad';
+    $('envText').innerHTML = '<b>Itt nincs Web Bluetooth.</b> Nyisd meg ezt az oldalt a <b>Bluefy</b> böngészőben.';
+    $('btnConnect').disabled = true; $('btnAll').disabled = true;
+    log('HIBA: navigator.bluetooth nem érhető el');
+    return;
+  }
+  const feats = [];
+  feats.push('Web Bluetooth ✓');
+  feats.push(typeof bt().getDevices === 'function' ? 'ismert eszközök ✓' : 'ismert eszközök ✗');
+  feats.push(typeof bt().setScreenDimEnabled === 'function' ? 'Bluefy ébrentartás ✓' : 'Bluefy ébrentartás ✗');
+  feats.push('wakeLock' in navigator ? 'Wake Lock ✓' : 'Wake Lock ✗');
+  $('envDot').className = 'dot on';
+  $('envText').textContent = feats.join(' · ');
+  log('Képességek: ' + feats.join(', '));
+  if (window.isSecureContext === false) log('FIGYELEM: az oldal nem HTTPS-en fut, a Bluetooth így nem fog menni');
+  listKnown();
+}
+async function listKnown() {
+  if (typeof bt().getDevices !== 'function') return;
+  try {
+    const devs = await bt().getDevices();
+    log('Ismert eszközök: ' + (devs.length ? devs.map(d => d.name || d.id).join(', ') : 'nincs'));
+    const box = $('knownBox'); box.innerHTML = '';
+    devs.filter(d => (d.name || '').toUpperCase().startsWith('PAFERS') || devs.length === 1).forEach(d => {
+      const b = document.createElement('button');
+      b.className = 'wide'; b.textContent = 'Gyors csatlakozás: ' + (d.name || 'ismert gép');
+      b.onclick = () => useDevice(d, true);
+      box.appendChild(b);
+    });
+    box.style.display = box.children.length ? 'flex' : 'none';
+  } catch (e) { log('getDevices hiba: ' + e.message); }
+}
+
+// ---------- connect ----------
+async function pick(all) {
+  try {
+    const opts = all ? { acceptAllDevices: true, optionalServices: OPTIONAL }
+                     : { filters: [{ namePrefix: 'PAFERS' }, { services: [FTMS] }], optionalServices: OPTIONAL };
+    log('Eszközválasztó megnyitása' + (all ? ' (minden eszköz)' : ' (PAFERS / FTMS)'));
+    const d = await bt().requestDevice(opts);
+    await useDevice(d, false);
+  } catch (e) {
+    log('Választás megszakítva vagy hiba: ' + e.name + ' ' + e.message);
+  }
+}
+async function useDevice(d, quick) {
+  device = d; manualDisconnect = false;
+  device.removeEventListener('gattserverdisconnected', onDisconnected);
+  device.addEventListener('gattserverdisconnected', onDisconnected);
+  $('devText').textContent = 'Eszköz: ' + (device.name || '(név nélkül)') + ' · azonosító: ' + device.id;
+  log('Kiválasztva: ' + (device.name || '?') + ' (' + device.id + ')' + (quick ? ' · gyors csatlakozás' : ''));
+  if (quick && typeof device.watchAdvertisements === 'function') {
+    try { await device.watchAdvertisements(); log('Hirdetésfigyelés elindult'); } catch (e) { log('watchAdvertisements: ' + e.message); }
+  }
+  await connectGatt();
+}
+async function connectGatt() {
+  setConn('warn', 'Csatlakozás…');
+  try {
+    server = await device.gatt.connect();
+    log('GATT kapcsolat létrejött');
+    await discover();
+    $('btnDisconnect').disabled = false;
+    return true;
+  } catch (e) {
+    log('Csatlakozási hiba: ' + e.name + ' ' + e.message);
+    setConn('bad', 'Nem sikerült csatlakozni');
+    return false;
+  }
+}
+async function discover() {
+  let services = [];
+  try { services = await server.getPrimaryServices(); }
+  catch (e) { log('getPrimaryServices hiba: ' + e.message); }
+  const dump = [];
+  const have = new Set();
+  for (const s of services) {
+    have.add(s.uuid);
+    dump.push('● ' + uuidName(s.uuid));
+    try {
+      const chars = await s.getCharacteristics();
+      for (const c of chars) {
+        const p = c.properties, props = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => p[k]).join(', ');
+        let extra = '';
+        if (p.read && s.uuid.startsWith('0000180a')) {
+          try { const v = await c.readValue(); extra = ' = "' + new TextDecoder().decode(v.buffer).replace(/\0/g, '') + '"'; } catch (e) {}
+        }
+        dump.push('   └ ' + uuidName(c.uuid) + '  [' + props + ']' + extra);
+      }
+    } catch (e) { dump.push('   (jellemzők nem olvashatók: ' + e.message + ')'); }
+  }
+  $('svcText').textContent = dump.length ? dump.join('\n') : 'Nem látok egy szolgáltatást sem a kért listából.';
+  log('Szolgáltatások:\n' + dump.join('\n'));
+  const hasFtms = [...have].some(u => u.startsWith('00001826'));
+  const hasPaf = have.has(PAF_SVC);
+  if (hasFtms) { proto = 'FTMS'; await setupFtms(); }
+  else if (hasPaf) { proto = 'Pafers'; await setupPafers(); }
+  else { proto = 'ismeretlen'; await setupUnknown(services); }
+  $('protoText').textContent = 'Protokoll: ' + proto + (hasFtms && hasPaf ? ' (Pafers is van)' : '');
+  log('Felismert protokoll: ' + proto + (hasFtms && hasPaf ? ' — a Pafers szolgáltatás is jelen van' : ''));
+  setConn('on', 'Csatlakozva');
+  $('lostBanner').style.display = 'none';
+  $('btnConnect').disabled = true; $('knownBox').style.display = 'none';
+  $('pafExtra').style.display = proto === 'Pafers' ? 'flex' : 'none';
+  $('pollRow').style.display = proto === 'Pafers' ? 'flex' : 'none';
+}
+
+// ---------- writes (one at a time) ----------
+function write(ch, bytes, label) {
+  const data = new Uint8Array(bytes);
+  pending++;
+  writeQueue = writeQueue.then(async () => {
+    try {
+      if (ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function' && !ch.properties.write) await ch.writeValueWithoutResponse(data);
+      else if (typeof ch.writeValueWithResponse === 'function' && ch.properties.write) await ch.writeValueWithResponse(data);
+      else await ch.writeValue(data);
+      if (label) log('>> ' + hex(new DataView(data.buffer)) + '  // ' + label);
+    } catch (e) { log('Írási hiba (' + (label || 'adatlekérés') + '): ' + e.message); }
+    finally { pending--; }
+  });
+  return writeQueue;
+}
+
+// ---------- FTMS ----------
+// named handlers, so a reconnect does not add a second listener to the same characteristic
+function onTdEvt(ev) { onFtmsData(ev.target.value); }
+function onStEvt(ev) { log('Gép állapot: ' + statusName(ev.target.value)); }
+function onCpEvt(ev) { const v = ev.target.value; log('<< vezérlés válasz: ' + hex(v) + (v.getUint8(0) === 0x80 ? (v.getUint8(2) === 1 ? ' (sikeres)' : ' (elutasítva, kód ' + v.getUint8(2) + ')') : '')); }
+function onPafEvt(ev) { onPafersData(ev.target.value); }
+async function setupFtms() {
+  const s = await server.getPrimaryService(FTMS);
+  ftms = { s };
+  try {
+    const f = await (await s.getCharacteristic(FEAT)).readValue();
+    const mf = f.getUint32(0, true), tf = f.getUint32(4, true);
+    const has = (v, b) => (v >> b) & 1 ? 'igen' : 'nem';
+    log(`Funkciók: táv ${has(mf, 2)}, emelkedő ${has(mf, 3)}, pulzus ${has(mf, 10)}, eltelt idő ${has(mf, 12)} · cél-emelkedő állítható: ${has(tf, 1)}, cél-sebesség állítható: ${has(tf, 0)}`);
+  } catch (e) { log('Feature olvasás: ' + e.message); }
+  try {
+    const r = await (await s.getCharacteristic(INCL_RANGE)).readValue();
+    inclRange = { min: r.getInt16(0, true) / 10, max: r.getInt16(2, true) / 10, step: r.getUint16(4, true) / 10 };
+    log(`Emelkedő tartomány: ${inclRange.min} – ${inclRange.max} %, lépés ${inclRange.step} %`);
+    $('inclInfo').textContent = `A gép szerint: ${fmtNum(inclRange.min)} – ${fmtNum(inclRange.max)} %, ${fmtNum(inclRange.step)} %-os lépésekben`;
+  } catch (e) { log('Emelkedő tartomány: ' + e.message); }
+  try {
+    const r = await (await s.getCharacteristic(SPEED_RANGE)).readValue();
+    log(`Sebesség tartomány: ${r.getUint16(0, true) / 100} – ${r.getUint16(2, true) / 100} km/h`);
+  } catch (e) { log('Sebesség tartomány: ' + e.message); }
+  try {
+    ftms.td = await s.getCharacteristic(TD);
+    ftms.td.removeEventListener('characteristicvaluechanged', onTdEvt); ftms.td.addEventListener('characteristicvaluechanged', onTdEvt);
+    await ftms.td.startNotifications(); log('Treadmill Data értesítések bekapcsolva');
+  } catch (e) { log('Treadmill Data: ' + e.message); }
+  try {
+    ftms.st = await s.getCharacteristic(STATUS);
+    ftms.st.removeEventListener('characteristicvaluechanged', onStEvt); ftms.st.addEventListener('characteristicvaluechanged', onStEvt);
+    await ftms.st.startNotifications();
+  } catch (e) { log('Machine Status: ' + e.message); }
+  try {
+    ftms.cp = await s.getCharacteristic(CP);
+    ftms.cp.removeEventListener('characteristicvaluechanged', onCpEvt); ftms.cp.addEventListener('characteristicvaluechanged', onCpEvt);
+    await ftms.cp.startNotifications(); log('Vezérlőcsatorna kész');
+  } catch (e) { log('Control Point: ' + e.message); }
+  $('srcNote').textContent = 'Az adatok szabványos FTMS-csatornán jönnek.';
+}
+function statusName(v) {
+  const op = v.getUint8(0);
+  const m = { 1: 'reset', 2: 'megállítva / szüneteltetve', 3: 'biztonsági kulcs kihúzva', 4: 'elindítva / folytatva', 5: 'cél-sebesség változott', 6: 'cél-emelkedő változott', 0xff: 'vezérlés elvesztve' };
+  return (m[op] || 'kód 0x' + op.toString(16)) + ' [' + hex(v) + ']';
+}
+function onFtmsData(dv) {
+  packet();
+  try {
+    const f = dv.getUint16(0, true); let i = 2; const r = {};
+    if (!(f & 1)) { r.speed = dv.getUint16(i, true) / 100; i += 2; }
+    if (f & 2) i += 2;
+    if (f & 4) { r.dist = dv.getUint16(i, true) + (dv.getUint8(i + 2) << 16); i += 3; }
+    if (f & 8) { r.incl = dv.getInt16(i, true) / 10; i += 4; }
+    if (f & 16) i += 4;
+    if (f & 32) i += 1;
+    if (f & 64) i += 1;
+    if (f & 128) i += 5;
+    if (f & 256) { r.hr = dv.getUint8(i); i += 1; }
+    if (f & 512) i += 1;
+    if (f & 1024) { r.elapsed = dv.getUint16(i, true); i += 2; }
+    if (r.speed !== undefined) setSpeed(r.speed);
+    if (r.incl !== undefined) setIncl(r.incl);
+    if (r.dist !== undefined) { machineDistM = r.dist; distKm = r.dist / 1000; distSource = 'a gépről'; }
+    if (r.hr) hr = r.hr;
+    if (r.elapsed !== undefined) runSeconds = r.elapsed;
+    if (Math.random() < 0.05 || packetTimes.length < 3) log('<< TD ' + hex(dv) + ' → ' + JSON.stringify(r));
+  } catch (e) { log('TD feldolgozási hiba: ' + e.message + ' [' + hex(dv) + ']'); }
+  showBytes(dv);
+}
+async function ftmsControl(bytes, label) {
+  if (!ftms.cp) { log('Nincs vezérlőcsatorna'); return; }
+  if (!ftms.hasControl) { await write(ftms.cp, [0x00], 'vezérlés kérése'); ftms.hasControl = true; await new Promise(r => setTimeout(r, 300)); }
+  await write(ftms.cp, bytes, label);
+}
+
+// ---------- Pafers ----------
+async function setupPafers() {
+  const s = await server.getPrimaryService(PAF_SVC);
+  paf = { s };
+  paf.w = await s.getCharacteristic(PAF_W);
+  paf.n = await s.getCharacteristic(PAF_N);
+  paf.n.removeEventListener('characteristicvaluechanged', onPafEvt); paf.n.addEventListener('characteristicvaluechanged', onPafEvt);
+  await paf.n.startNotifications();
+  log('Pafers értesítések bekapcsolva');
+  startPolling();
+  $('srcNote').textContent = 'A Pafers protokoll nem küld távot: az app a sebességből számolja.';
+  $('inclInfo').textContent = 'A Pafers gépek egész százalékban állítják az emelkedőt.';
+}
+function startPolling() {
+  clearInterval(pollTimer);
+  if (proto !== 'Pafers' || !$('swPoll').checked) return;
+  pollTimer = setInterval(() => {
+    if (!paf.w || !device || !device.gatt.connected || pending > 1) return;
+    write(paf.w, [0x55, 0x0d, 0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], null);
+  }, 500);
+  log('Adatlekérés indul (fél mp-enként: 55 0d 0a ff…)');
+}
+let pafLogged = 0;
+function onPafersData(dv) {
+  packet();
+  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  if (b.length === 4 && b[0] === 0x55 && b[1] === 0x09) { log('<< a gép ' + (b[3] ? 'START' : 'STOP') + ' gombját megnyomták [' + hex(dv) + ']'); return; }
+  if (b.length === 13) {
+    let sp = b[9] + b[10] / 100;
+    const raw = sp;
+    if (sp <= 1.0001) sp = 0;
+    setSpeed(sp, raw);
+    setIncl(b[11]);
+    distSource = 'számolt';
+  }
+  if (pafLogged < 40 || Math.random() < 0.04) { log('<< ' + b.length + ' bájt: ' + hex(dv)); pafLogged++; }
+  showBytes(dv);
+}
+function pafersCmd(bytes, label) { if (!paf.w) { log('Nincs Pafers írási csatorna'); return; } return write(paf.w, bytes, label); }
+
+// ---------- unknown ----------
+async function setupUnknown(services) {
+  for (const s of services) {
+    try {
+      for (const c of await s.getCharacteristics()) {
+        if (c.properties.notify || c.properties.indicate) {
+          c.addEventListener('characteristicvaluechanged', ev => { packet(); log('<< ' + uuidName(c.uuid) + ': ' + hex(ev.target.value)); showBytes(ev.target.value); });
+          try { await c.startNotifications(); log('Figyelés: ' + uuidName(c.uuid)); } catch (e) { log('Nem figyelhető: ' + uuidName(c.uuid)); }
+        }
+      }
+    } catch (e) {}
+  }
+  $('srcNote').textContent = 'Ismeretlen protokoll: minden bejövő adatot naplózok.';
+}
+
+// ---------- shared data handling ----------
+function packet() {
+  const now = Date.now();
+  lastPacketAt = now; packetTimes.push(now);
+  while (packetTimes.length && now - packetTimes[0] > 5000) packetTimes.shift();
+}
+function setSpeed(sp, raw) {
+  const now = Date.now();
+  if (lastTick && proto === 'Pafers') {
+    const dt = Math.min((now - lastTick) / 1000, 5);
+    distKm += lastSpeed * dt / 3600;
+    if (lastSpeed > 0) runSeconds += dt;
+  }
+  lastTick = now; lastSpeed = sp;
+  $('vSpeed').textContent = sp > 0 ? fmtNum(sp) : '0';
+  if (raw !== undefined && raw > 0 && raw <= 1.0001) $('vSpeed').title = 'a gép álló helyzetben 1,0-t küld';
+}
+function setIncl(v) {
+  if (curIncl !== v) log('Emelkedő a gép szerint: ' + v + ' %');
+  curIncl = v;
+  $('vIncl').innerHTML = fmtNum(v, Number.isInteger(v) ? 0 : 1) + '<span class="unit">%</span>';
+}
+function showBytes(dv) {
+  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  $('pktCard').style.display = 'block';
+  $('pktLen').textContent = b.length + ' bájt';
+  const box = $('pktBytes'); box.innerHTML = '';
+  b.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'byte' + (prevBytes && prevBytes.length === b.length && prevBytes[i] !== v ? ' chg' : '');
+    d.innerHTML = '<i>' + i + '</i>' + v.toString(16).padStart(2, '0') + '<i>' + v + '</i>';
+    box.appendChild(d);
+  });
+  prevBytes = Uint8Array.from(b);
+}
+function render() {
+  const now = Date.now();
+  $('vDist').innerHTML = fmtNum(distKm, 2) + '<span class="unit">km</span>';
+  $('lDist').textContent = distSource ? 'Táv (' + distSource + ')' : 'Táv';
+  $('vTime').textContent = fmtTime(runSeconds);
+  $('vPace').textContent = lastSpeed > 0.5 ? (() => { const s = 3600 / lastSpeed; return Math.floor(s / 60) + "'" + String(Math.round(s % 60)).padStart(2, '0') + '"'; })() : '–';
+  $('vHr').textContent = hr ? hr : '–';
+  $('vRate').textContent = packetTimes.length ? fmtNum(packetTimes.length / 5, 1) : '0';
+  $('ageText').textContent = lastPacketAt ? 'utolsó adat ' + fmtNum((now - lastPacketAt) / 1000, 1) + ' mp' : 'még nincs adat';
+  $('idleText').textContent = fmtTime((now - lastTouch) / 1000);
+  $('dropText').textContent = drops;
+  $('gapText').textContent = longestGap ? fmtNum(longestGap / 1000, 1) + ' mp' : '–';
+  $('fillText').textContent = filledKm ? fmtNum(filledKm * 1000, 0) + ' m' : '–';
+}
+setInterval(render, 250);
+
+// ---------- disconnect / reconnect ----------
+function onDisconnected() {
+  clearInterval(pollTimer);
+  ftms.hasControl = false;
+  if (manualDisconnect) { setConn('', 'Bontva'); log('Kapcsolat bontva (kézzel)'); $('btnConnect').disabled = false; listKnown(); return; }
+  drops++; lostAt = Date.now();
+  log('!!! Kapcsolat megszakadt. Utolsó sebesség: ' + fmtNum(lastSpeed) + ' km/h, oldal ' + (document.hidden ? 'háttérben' : 'előtérben'));
+  setConn('bad', 'Megszakadt');
+  $('lostBanner').style.display = 'block';
+  if ($('swReconnect').checked) scheduleReconnect();
+}
+function scheduleReconnect() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(async () => {
+    if (!device || manualDisconnect || device.gatt.connected) return;
+    log('Újracsatlakozási kísérlet…');
+    const speedBefore = lastSpeed;
+    const ok = await connectGatt();
+    if (ok) {
+      const gap = Date.now() - lostAt;
+      longestGap = Math.max(longestGap, gap);
+      if (proto === 'Pafers') {
+        const add = speedBefore * (gap / 1000) / 3600;
+        filledKm += add; distKm += add; runSeconds += speedBefore > 0 ? gap / 1000 : 0; lastTick = Date.now();
+        log(`Visszacsatlakozva ${fmtNum(gap / 1000, 1)} mp után · pótolt táv ${fmtNum(add * 1000, 0)} m (${fmtNum(speedBefore)} km/h-val számolva)`);
+      } else {
+        log(`Visszacsatlakozva ${fmtNum(gap / 1000, 1)} mp után · a táv a gép számlálójából jön`);
+      }
+    } else if ($('swReconnect').checked) scheduleReconnect();
+  }, 2000);
+}
+
+// ---------- screen awake ----------
+async function setAwake(on) {
+  const parts = [];
+  try {
+    if (bt() && typeof bt().setScreenDimEnabled === 'function') { await bt().setScreenDimEnabled(!on); parts.push('Bluefy ' + (on ? 'bekapcsolva' : 'kikapcsolva')); }
+  } catch (e) { parts.push('Bluefy hiba: ' + e.message); }
+  try {
+    if ('wakeLock' in navigator) {
+      if (on && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); parts.push('Wake Lock aktív'); wakeLock.addEventListener('release', () => log('Wake Lock elengedve')); }
+      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; parts.push('Wake Lock ki'); }
+    }
+  } catch (e) { parts.push('Wake Lock hiba: ' + e.name); }
+  const txt = parts.length ? parts.join(' · ') : 'Ebben a böngészőben egyik módszer sem érhető el';
+  $('awakeInfo').textContent = txt; log('Ébrentartás: ' + txt);
+}
+document.addEventListener('visibilitychange', () => {
+  log('Oldal ' + (document.hidden ? 'háttérbe került (zárolás vagy appváltás)' : 'újra előtérben'));
+  if (!document.hidden && $('swAwake').checked) setAwake(true);
+});
+window.addEventListener('pagehide', () => log('pagehide esemény'));
+['touchstart', 'pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
+
+// ---------- UI wiring ----------
+$('btnConnect').onclick = () => { pick(false); if ($('swAwake').checked) setAwake(true); };
+$('btnAll').onclick = () => { pick(true); if ($('swAwake').checked) setAwake(true); };
+$('btnDisconnect').onclick = () => { manualDisconnect = true; clearTimeout(reconnectTimer); clearInterval(pollTimer); if (device && device.gatt.connected) device.gatt.disconnect(); else onDisconnected(); $('btnDisconnect').disabled = true; };
+$('swAwake').onchange = e => setAwake(e.target.checked);
+$('swPoll').onchange = () => { if ($('swPoll').checked) startPolling(); else { clearInterval(pollTimer); log('Adatlekérés kikapcsolva'); } };
+$('swReconnect').onchange = e => log('Automatikus újracsatlakozás: ' + (e.target.checked ? 'be' : 'ki'));
+function setInclTarget(p) {
+  if (inclRange) p = Math.min(inclRange.max, Math.max(inclRange.min, p));
+  p = Math.max(0, Math.min(proto === 'Pafers' ? 12 : 15, p));
+  if (proto === 'FTMS') { const v = Math.round(p * 10); ftmsControl([0x03, v & 0xff, (v >> 8) & 0xff], 'emelkedő → ' + p + ' %'); }
+  else if (proto === 'Pafers') pafersCmd([0x55, 0x11, 0x01, Math.round(p)], 'emelkedő → ' + Math.round(p) + ' %');
+  else log('Előbb csatlakozz egy FTMS vagy Pafers géphez');
+}
+document.querySelectorAll('[data-incl]').forEach(b => b.onclick = () => setInclTarget(Number(b.dataset.incl)));
+$('btnInclUp').onclick = () => setInclTarget((curIncl ?? 0) + 1);
+$('btnInclDown').onclick = () => setInclTarget((curIncl ?? 0) - 1);
+$('btnStop').onclick = () => {
+  if (proto === 'FTMS') ftmsControl([0x08, 0x01], 'stop');
+  else if (proto === 'Pafers') pafersCmd([0x55, 0x0a, 0x01, 0x02], 'stop');
+  else log('Előbb csatlakozz egy FTMS vagy Pafers géphez');
+};
+$('btnPafQuery').onclick = async () => {
+  await pafersCmd([0x55, 0xbb, 0x01, 0xff], 'lekérdezés bb');
+  await pafersCmd([0x55, 0x0c, 0x01, 0xff], 'lekérdezés 0c');
+  await pafersCmd([0x55, 0x1f, 0x01, 0xff], 'lekérdezés 1f');
+};
+function allText() {
+  return ['Runaway Bluetooth-teszt v1', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
+    'Megszakadások: ' + drops + ' · leghosszabb kiesés: ' + fmtNum(longestGap / 1000, 1) + ' mp · érintés nélkül: ' + fmtTime((Date.now() - lastTouch) / 1000),
+    '', '--- Szolgáltatások ---', $('svcText').textContent, '', '--- Napló ---', ...logLines].join('\n');
+}
+$('btnCopy').onclick = async () => {
+  const txt = allText();
+  try { await navigator.clipboard.writeText(txt); $('btnCopy').textContent = 'Kimásolva ✓'; }
+  catch (e) { const a = $('copyArea'); a.value = txt; a.select(); a.setSelectionRange(0, txt.length); const ok = document.execCommand && document.execCommand('copy'); $('btnCopy').textContent = ok ? 'Kimásolva ✓' : 'Nem sikerült'; }
+  setTimeout(() => $('btnCopy').textContent = 'Napló másolása', 2000);
+};
+$('btnShare').onclick = async () => {
+  const txt = allText();
+  if (navigator.share) { try { await navigator.share({ title: 'Futópad-teszt napló', text: txt }); } catch (e) {} }
+  else $('btnCopy').click();
+};
+$('btnClear').onclick = () => { logLines.length = 0; log('Napló törölve'); };
+
+// ---------- demo (only with ?demo in the address, for checking the layout) ----------
+function installDemo() {
+  const listeners = {}; let connected = false, incl = 0, sp = 1.0;
+  const mkChar = (uuid, props, onWrite) => ({ uuid, properties: props, _l: [],
+    addEventListener(t, f) { if (!this._l.includes(f)) this._l.push(f); }, removeEventListener(t, f) { this._l = this._l.filter(x => x !== f); }, startNotifications: async function () { return this; },
+    writeValue: async (d) => onWrite && onWrite(new Uint8Array(d.buffer || d)), writeValueWithResponse: async (d) => onWrite && onWrite(new Uint8Array(d.buffer || d)), readValue: async () => new DataView(new TextEncoder().encode('BH').buffer) });
+  const notify = mkChar(PAF_N, { notify: true });
+  const wr = mkChar(PAF_W, { write: true, writeWithoutResponse: true }, b => {
+    if (b[1] === 0x11) incl = b[3];
+    if (b[1] === 0x0d) { sp = Math.min(10.5, sp + 0.4); const p = new Uint8Array([0x55, 0x0d, 0x0a, 0, 0, 0, 0, 0, 0, Math.floor(sp), Math.round((sp % 1) * 100), incl, 0x5a]); const dv = new DataView(p.buffer); notify._l.forEach(f => f({ target: { value: dv } })); }
+  });
+  const svc = { uuid: PAF_SVC, getCharacteristics: async () => [wr, notify], getCharacteristic: async u => u === PAF_W ? wr : notify };
+  const info = { uuid: '0000180a-0000-1000-8000-00805f9b34fb', getCharacteristics: async () => [mkChar('00002a29-0000-1000-8000-00805f9b34fb', { read: true })] };
+  const dev = { name: 'PAFERS_4903FC', id: 'demo', _l: [], addEventListener(t, f) { this._l.push(f); }, removeEventListener() {},
+    gatt: { get connected() { return connected; }, connect: async () => { connected = true; return { getPrimaryServices: async () => [info, svc], getPrimaryService: async () => svc }; }, disconnect() { connected = false; dev._l.forEach(f => f()); } } };
+  Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => dev, getDevices: async () => [dev], setScreenDimEnabled: async () => true }, configurable: true });
+}
+if (DEMO) installDemo();
+checkEnv();
+if ($('swAwake').checked && bt()) { /* real wake lock needs a tap; it is requested on Connect */ $('awakeInfo').textContent = 'A Csatlakozás gombra kapcsol be'; }
+</script>
+</body>
+</html>
