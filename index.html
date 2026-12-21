@@ -181,6 +181,7 @@
   #logSheet pre { flex: 1; overflow: auto; background: #0b0b0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; color: #cfcfcf; -webkit-user-select: text; user-select: text; }
 
   .leaflet-container { background: #101511; font-family: Inter, sans-serif; }
+  .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.45); }
   .leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: #888 !important; font-size: 9px !important; }
   .leaflet-control-attribution a { color: #aaa !important; }
   .km-marker { width: 20px; height: 20px; border-radius: 50%; background: #1b1f22; border: 1.5px solid #8a949c; color: #e6eaed; font: 700 11px 'Barlow Condensed', sans-serif; display: flex; align-items: center; justify-content: center; }
@@ -375,6 +376,6 @@
 </section>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="js/app.js?v=3"></script>
+<script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // Runaway – pick a route (Google Drive folder, sample or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=3';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=3';
-import { Cloud } from './cloud.js?v=3';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=3';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=4';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=4';
+import { Cloud } from './cloud.js?v=4';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=4';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -426,12 +426,14 @@ document.querySelectorAll('.modeSeg button').forEach(b => b.onclick = () => setM
 
 // ================= MAP =================
 let map = null, routeLine = null, doneLayer = null, kmLayer = null, meMarker = null, markerEl = null, followPausedUntil = 0;
-const TILE = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>';
+// OpenStreetMap's own tiles (no key needed), darkened with a CSS filter (.dark-tiles) to match the app.
+const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const TILE_OPTS = { attribution: ATTR, maxZoom: 19, className: 'dark-tiles' };
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('map', { zoomControl: false, attributionControl: true, inertia: true });
-  L.tileLayer(TILE, { attribution: ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(map);
+  L.tileLayer(TILE, TILE_OPTS).addTo(map);
   // only the runner's own touch pauses following; the app's own zooming does not
   const pause = () => { followPausedUntil = Date.now() + 15000; };
   map.getContainer().addEventListener('touchstart', pause, { passive: true });
@@ -687,7 +689,7 @@ function showDone(rec) {
   // coloured route on a small map
   setTimeout(() => {
     if (!window.L) return;
-    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); L.tileLayer(TILE, { attribution: ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(doneMap); }
+    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); L.tileLayer(TILE, TILE_OPTS).addTo(doneMap); }
     doneMap.eachLayer(l => { if (!(l instanceof L.TileLayer)) l.remove(); });
     doneMap.invalidateSize();
     const all = L.polyline(route.samples.map(p => [p.lat, p.lon]), { color: '#fff', opacity: .3, weight: 5 }).addTo(doneMap);
