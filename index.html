@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Runaway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+  :root { --neon: #D4FF3F; --card: #121212; --line: #222; --muted: #9A9A9A; --warn: #FF8A3D; --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  .cond { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+  .it { font-style: italic; }
+  button { font: inherit; border: none; border-radius: 99px; padding: 12px 18px; font-weight: 700; font-size: 15px; background: #1E1E1E; color: #fff; cursor: pointer; }
+  button:active { opacity: .7; }
+  button:disabled { opacity: .35; }
+  .primary { background: var(--neon); color: #0B0B0B; }
+  .wide { width: 100%; padding: 16px; font-size: 17px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .hidden { display: none !important; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+  /* ---------- home ---------- */
+  #home { overflow-y: auto; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); display: block; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px; font-size: 20px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; }
+  .dot.on { background: var(--neon); } .dot.warn { background: var(--warn); }
+  h1 { margin: 8px 0 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 46px; line-height: 1; }
+  .card { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+  .card h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .route-thumb { margin: 10px -16px 0; height: 120px; background: #101511; position: relative; overflow: hidden; }
+  .route-thumb svg { display: block; width: 100%; height: 100%; }
+  .route-name { margin-top: 10px; font-size: 17px; font-weight: 600; }
+  .route-meta { margin-top: 6px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .km { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 34px; line-height: .9; padding-right: 2px; }
+  .seg { display: flex; padding: 3px; border-radius: 99px; background: #1A1A1A; }
+  .seg button { padding: 7px 13px; font-size: 14px; font-weight: 600; color: #BDBDBD; background: transparent; }
+  .seg button.on { background: var(--neon); color: #0B0B0B; font-weight: 700; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .go { margin-top: 18px; height: 64px; font-size: 20px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; letter-spacing: .5px; }
+  .file-label { display: inline-block; padding: 12px 18px; border-radius: 99px; background: #1E1E1E; font-weight: 700; font-size: 15px; }
+  .note { font-size: 13px; line-height: 1.4; color: #BDBDBD; }
+
+  /* ---------- run ---------- */
+  #run { padding: calc(var(--sat) + 8px) 16px calc(var(--sab) + 10px); gap: 0; }
+  .run-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .run-top .name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bigkm { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+  .bigkm .v { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 118px; line-height: .84; letter-spacing: -1.5px; padding-right: 8px; }
+  .bigkm .t { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-style: italic; font-size: 24px; color: #6E6E6E; }
+  .stats { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 8px; margin-top: 10px; }
+  .stat .v { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1; }
+  .stat .l { font-size: 12px; color: #8A8A8A; margin-top: 1px; }
+  .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .box { background: #141414; border-radius: 14px; padding: 8px 10px 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 60px; }
+  .box .l { font-size: 12px; color: #9A9A9A; }
+  .box .v { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.05; }
+  .box .u { font-size: 12px; color: #9A9A9A; margin-left: 3px; }
+  .mini { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; background: #262626; }
+  .tag { padding: 2px 7px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: .3px; }
+  .tag.auto { background: var(--neon); color: #0B0B0B; }
+  .tag.man { background: #2A2A2A; color: #CFCFCF; }
+  .tag.off { background: #2A2A2A; color: #8A8A8A; }
+  .mapwrap { position: relative; flex: 1; min-height: 160px; margin-top: 10px; border-radius: 18px; overflow: hidden; background: #101511; }
+  #map, #doneMap { position: absolute; inset: 0; background: #101511; }
+  .chip { position: absolute; z-index: 500; padding: 6px 10px; border-radius: 11px; background: rgba(0,0,0,.82); font-size: 12px; color: #E0E0E0; pointer-events: none; }
+  .chip b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 19px; color: #fff; }
+  .legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #C8C8C8; }
+  .legend i { display: block; width: 54px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3DDC84, #FFD23F, #FF5A4E); }
+  .profile { margin-top: 8px; height: 44px; position: relative; }
+  .profile svg { display: block; width: 100%; height: 100%; }
+  .bottom { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .round { width: 74px; height: 74px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--neon); color: #0B0B0B; flex-shrink: 0; }
+  .round.big { width: auto; padding: 0 30px; border-radius: 99px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; }
+  .lockbtn { width: 52px; height: 52px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: #1E1E1E; flex-shrink: 0; }
+  .hint { font-size: 12px; line-height: 1.35; color: #9A9A9A; }
+  .banner { position: absolute; left: 16px; right: 16px; top: calc(var(--sat) + 8px); z-index: 900; padding: 12px 14px; border-radius: 16px; background: #2A1508; border: 1px solid var(--warn); color: #F2C7A8; font-size: 13px; line-height: 1.35; }
+  .banner b { display: block; font-size: 15px; color: #FFD2B3; margin-bottom: 2px; }
+  .lock { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.01); display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--sab) + 120px); }
+  .lock span { padding: 10px 16px; border-radius: 99px; background: rgba(20,20,20,.9); font-size: 13px; color: #CFCFCF; }
+  .holdring { position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--neon); opacity: 0; transform: scale(.9); transition: opacity .2s; pointer-events: none; }
+  .holding .holdring { opacity: 1; }
+
+  /* ---------- done ---------- */
+  #done { overflow-y: auto; display: block; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); }
+  .done-time { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 120px; line-height: .84; letter-spacing: -1.5px; padding-right: 8px; margin-top: 10px; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-size: 13px; font-weight: 800; letter-spacing: .5px; margin-top: 14px; }
+  .done-stats { display: grid; grid-template-columns: 1.15fr 1fr 0.9fr; gap: 8px; margin-top: 16px; }
+  .done-map { position: relative; height: 220px; border-radius: 16px; overflow: hidden; margin-top: 16px; background: #101511; }
+  .warnbox { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #2A1508; border: 1px solid var(--warn); color: #F2C7A8; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+  /* ---------- log sheet ---------- */
+  #logSheet { position: fixed; inset: 0; z-index: 3000; background: #000; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); display: flex; flex-direction: column; }
+  #logSheet pre { flex: 1; overflow: auto; background: #0b0b0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; color: #cfcfcf; -webkit-user-select: text; user-select: text; }
+
+  .leaflet-container { background: #101511; font-family: Inter, sans-serif; }
+  .leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: #888 !important; font-size: 9px !important; }
+  .leaflet-control-attribution a { color: #aaa !important; }
+  .km-marker { width: 20px; height: 20px; border-radius: 50%; background: #1b1f22; border: 1.5px solid #8a949c; color: #e6eaed; font: 700 11px 'Barlow Condensed', sans-serif; display: flex; align-items: center; justify-content: center; }
+  .km-marker.passed { background: #fff; border-color: #0b0b0b; color: #0b0b0b; }
+  .me { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 6px solid #fff; box-shadow: 0 0 0 10px rgba(255,255,255,.16); position: relative; }
+  .me::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #0b0b0b; }
+  .me.lost { background: #6E6E6E; border-color: #6E6E6E; box-shadow: none; }
+  .flag { width: 18px; height: 18px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .flag::after { content: ''; width: 8px; height: 8px; background: conic-gradient(#0b0b0b 0 25%, #fff 0 50%, #0b0b0b 0 75%, #fff 0); }
+</style>
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="screen">
+  <div class="topbar">
+    <span class="brand">RUNAWAY</span>
+    <span class="pill"><span class="dot" id="hDot"></span><span id="hConn">Nincs futópad</span></span>
+  </div>
+  <h1>Futás</h1>
+
+  <div class="card hidden" id="resumeCard">
+    <h2>Félbehagyott futás</h2>
+    <div class="note" id="resumeText" style="margin-top:6px"></div>
+    <div class="btns"><button class="primary" id="btnResume">Folytatás</button><button id="btnDiscard">Elvetés</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Futópad</h2>
+    <div class="note" id="tmText" style="margin-top:6px">Kapcsold be a futópadot. Az nRF Connect és a gép saját appja legyen bezárva.</div>
+    <div class="btns" id="tmBtns">
+      <button class="primary wide" id="btnConnect">Csatlakozás a futópadhoz</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Útvonal</h2>
+    <div class="route-thumb" id="routeThumb"></div>
+    <div class="route-name" id="routeName">Betöltés…</div>
+    <div class="muted small" id="routeSub" style="margin-top:2px"></div>
+    <div class="route-meta">
+      <div style="display:flex;align-items:baseline;gap:5px"><span class="km" id="routeKm">–</span><span class="muted small">km</span><span class="muted small" id="routeGain" style="margin-left:6px"></span></div>
+      <svg id="routeSpark" width="110" height="30" viewBox="0 0 110 30" aria-hidden="true"></svg>
+    </div>
+    <div class="btns">
+      <label class="file-label" for="gpxFile">Másik GPX megnyitása</label>
+      <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="hidden">
+      <button id="btnSample">Mintaútvonal</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2>Emelkedő-követés</h2>
+      <div class="seg" id="modeSeg"><button data-mode="0">Ki</button><button data-mode="50">50 %</button><button data-mode="100">100 %</button></div>
+    </div>
+    <div class="note" id="modeNote" style="margin-top:8px"></div>
+  </div>
+
+  <button class="primary wide go" id="btnGo" disabled>Indulás</button>
+  <div class="row" style="margin-top:16px">
+    <span class="muted small" id="homeHint"></span>
+    <button id="btnLog" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Napló</button>
+  </div>
+</section>
+
+<!-- ================= RUN ================= -->
+<section id="run" class="screen hidden">
+  <div class="banner hidden" id="lostBanner"><b>Kapcsolat megszakadt · újracsatlakozás…</b>A futópad megy tovább. Megállítani most csak a gépen tudod. A kiesett távot az app pótolja.</div>
+  <div class="run-top">
+    <span class="name" id="rName"></span>
+    <span class="pill"><span class="dot" id="rDot"></span><span id="rConn">BH i.F2W</span></span>
+  </div>
+  <div class="bigkm"><span class="v" id="rKm">0,00</span><span class="t" id="rTotal">/ 0,00</span></div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="rPace">–</div><div class="l">Átlagtempó</div></div>
+    <div class="stat"><div class="v" id="rTime">0:00</div><div class="l">Idő</div></div>
+    <div class="stat"><div class="v" id="rClimb">+0</div><div class="l">Szint (m)</div></div>
+  </div>
+  <div class="ctl">
+    <div class="box">
+      <div><div class="l">Sebesség</div><div><span class="v" id="rSpeed">0,0</span><span class="u">km/h</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" id="btnSpUp" aria-label="Gyorsabb">+</button><button class="mini" id="btnSpDn" aria-label="Lassabb">−</button></div>
+    </div>
+    <div class="box" id="inclBox">
+      <div><div class="l">Emelkedő <span id="rMode"></span></div><div><span class="v" id="rIncl">0</span><span class="u">%</span></div></div>
+      <span class="tag auto" id="rAuto">AUTO</span>
+    </div>
+  </div>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="chip" style="right:10px;top:10px" id="chipLeft"><span class="muted">Hátra</span> <b id="rLeft">0,00 km</b></div>
+    <div class="chip hidden" style="left:10px;bottom:10px;right:10px;text-align:left" id="chipClimb"></div>
+    <div class="chip" style="right:10px;top:48px"><span class="legend">gyors<i></i>lassú</span></div>
+  </div>
+  <div class="profile" id="profile"></div>
+  <div class="bottom">
+    <button class="round big" id="btnPlay">Start</button>
+    <button class="lockbtn" id="btnLock" aria-label="Képernyő zárolása"><svg width="17" height="20" viewBox="0 0 20 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="2" y="10" width="16" height="12" rx="2"/><path d="M6 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+    <div class="hint" id="rHint">Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.</div>
+  </div>
+  <div class="lock hidden" id="lockOverlay"><span>Zárolva · a feloldáshoz tartsd lenyomva</span></div>
+</section>
+
+<!-- ================= DONE ================= -->
+<section id="done" class="screen hidden">
+  <div class="muted small" id="dWhen"></div>
+  <div style="font-size:20px;font-weight:700;margin-top:6px" id="dName"></div>
+  <div class="badge" id="dBadge">CÉLBA ÉRTÉL</div>
+  <div class="done-time" id="dTime">0:00</div>
+  <div class="done-stats">
+    <div class="stat"><div class="v it" id="dKm" style="font-weight:800">0,00<span class="muted small" style="font-style:normal"> km</span></div><div class="l">Táv</div></div>
+    <div class="stat"><div class="v" id="dPace">–</div><div class="l">Átlagtempó</div></div>
+    <div class="stat"><div class="v" id="dClimb">+0</div><div class="l">Szint (m)</div></div>
+  </div>
+  <div class="warnbox hidden" id="dRunning"><span>A futópad még megy.</span><button class="primary" id="btnDoneStop">Stop</button></div>
+  <div class="done-map"><div id="doneMap"></div></div>
+  <div class="muted small" id="dSaved" style="margin-top:10px">A futás mentve ezen a telefonon.</div>
+  <button class="primary wide" id="btnDone" style="margin-top:18px">Kész</button>
+</section>
+
+<!-- ================= LOG ================= -->
+<section id="logSheet" class="hidden">
+  <div class="row"><b>Napló</b><div class="btns" style="margin:0"><button id="btnCopyLog" class="primary">Másolás</button><button id="btnCloseLog">Bezárás</button></div></div>
+  <pre id="logText" style="margin-top:12px"></pre>
+</section>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

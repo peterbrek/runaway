@@ -2,6 +2,21 @@
 
 Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen látod, hol tartasz, és a gép emelkedője az útvonal magasságát követi.
 
+## App
+
+**Cím:** https://peterbrek.github.io/runaway/ (Bluefy böngészőben)
+
+Kipróbálás futópad nélkül: https://peterbrek.github.io/runaway/?demo (szimulált gép; `&x=20` gyorsítja az időt).
+
+1. **Csatlakozás** → válaszd a `PAFERS_…` eszközt. Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik.
+2. Útvonal: a beépített **Mintaútvonal** vagy **Másik GPX megnyitása** (pl. Stravából letöltött fájl).
+3. Emelkedő-követés: Ki / 50 % / 100 %.
+4. **Indulás**, majd a Start gomb elindítja a futópadot. A szünet a gépet is megállítja; befejezéshez tartsd lenyomva.
+
+Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/app.js` (képernyők, térkép, emelkedő-vezérlés), `routes/` (mintaútvonalak), `vendor/leaflet/`.
+
+A mintaútvonal (Normafa – Erzsébet-kilátó) kézzel rajzolt: a térképen közelítő, a magasság valós nagyságrendű (477–527 m).
+
 ## Bluetooth-teszt
 
 Mielőtt az app fejlesztése elindul, a `teszt/` mappában lévő oldal ellenőrzi, hogy a telefon tud-e csatlakozni a futópadhoz.
