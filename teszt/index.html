@@ -61,7 +61,7 @@
 <body>
   <div class="row between">
     <span class="brand">RUNAWAY</span>
-    <span class="muted small" id="ver">Bluetooth-teszt · v1</span>
+    <span class="muted small" id="ver">Bluetooth-teszt · v2</span>
   </div>
   <h1 style="margin-top:6px">Futópad-teszt</h1>
 
@@ -81,6 +81,7 @@
     <div class="btns" id="knownBox" style="display:none"></div>
     <div class="btns">
       <button id="btnAll">Minden eszköz mutatása</button>
+      <button id="btnBare">Próba szűrés nélkül</button>
       <button id="btnDisconnect" disabled>Bontás</button>
     </div>
   </div>
@@ -156,12 +157,13 @@
 <script>
 'use strict';
 // ---------- constants ----------
-const FTMS = 0x1826, TD = 0x2acd, FEAT = 0x2acc, SPEED_RANGE = 0x2ad4, INCL_RANGE = 0x2ad5, CP = 0x2ad9, STATUS = 0x2ada, TRAIN = 0x2ad3;
+// every UUID as a full lowercase string: some browsers reject the short number form
+const u16 = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
+const FTMS = u16(0x1826), TD = u16(0x2acd), FEAT = u16(0x2acc), SPEED_RANGE = u16(0x2ad4), INCL_RANGE = u16(0x2ad5), CP = u16(0x2ad9), STATUS = u16(0x2ada), TRAIN = u16(0x2ad3);
 const PAF_SVC = '72d70001-501f-46f7-95f9-23846ee1aba3';
 const PAF_W = '72d70002-501f-46f7-95f9-23846ee1aba3';
 const PAF_N = '72d70003-501f-46f7-95f9-23846ee1aba3';
-const OPTIONAL = [FTMS, PAF_SVC, 0x180a, 0x180d, 0x180f, 0x1814, 0x1816, 0x1818, 0xfff0, 0xffe0, 0xfee7,
-  '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '0000ffe0-0000-1000-8000-00805f9b34fb'];
+const OPTIONAL = [PAF_SVC, FTMS, u16(0x180a)];
 const NAMES = { 0x1826: 'Fitness Machine (FTMS)', 0x180a: 'Device Information', 0x180d: 'Heart Rate', 0x180f: 'Battery', 0x1814: 'Running Speed and Cadence', 0x1816: 'Cycling Speed and Cadence', 0x1818: 'Cycling Power',
   0x2acd: 'Treadmill Data', 0x2acc: 'Fitness Machine Feature', 0x2ad4: 'Supported Speed Range', 0x2ad5: 'Supported Inclination Range', 0x2ad9: 'Fitness Machine Control Point', 0x2ada: 'Fitness Machine Status', 0x2ad3: 'Training Status',
   0x2a29: 'Manufacturer Name', 0x2a24: 'Model Number', 0x2a26: 'Firmware Revision', 0x2a28: 'Software Revision', 0x2a27: 'Hardware Revision', 0x2a25: 'Serial Number' };
@@ -204,7 +206,7 @@ function checkEnv() {
   if (!bt()) {
     $('envDot').className = 'dot bad';
     $('envText').innerHTML = '<b>Itt nincs Web Bluetooth.</b> Nyisd meg ezt az oldalt a <b>Bluefy</b> böngészőben.';
-    $('btnConnect').disabled = true; $('btnAll').disabled = true;
+    $('btnConnect').disabled = true; $('btnAll').disabled = true; $('btnBare').disabled = true;
     log('HIBA: navigator.bluetooth nem érhető el');
     return;
   }
@@ -217,6 +219,10 @@ function checkEnv() {
   $('envText').textContent = feats.join(' · ');
   log('Képességek: ' + feats.join(', '));
   if (window.isSecureContext === false) log('FIGYELEM: az oldal nem HTTPS-en fut, a Bluetooth így nem fog menni');
+  if (typeof bt().getAvailability === 'function') {
+    Promise.resolve(bt().getAvailability()).then(a => log('Bluetooth elérhető a böngészőnek: ' + a)).catch(e => log('getAvailability hiba: ' + errStr(e)));
+  }
+  log('Oldal címe: ' + location.href);
   listKnown();
 }
 async function listKnown() {
@@ -236,16 +242,29 @@ async function listKnown() {
 }
 
 // ---------- connect ----------
-async function pick(all) {
-  try {
-    const opts = all ? { acceptAllDevices: true, optionalServices: OPTIONAL }
-                     : { filters: [{ namePrefix: 'PAFERS' }, { services: [FTMS] }], optionalServices: OPTIONAL };
-    log('Eszközválasztó megnyitása' + (all ? ' (minden eszköz)' : ' (PAFERS / FTMS)'));
-    const d = await bt().requestDevice(opts);
-    await useDevice(d, false);
-  } catch (e) {
-    log('Választás megszakítva vagy hiba: ' + e.name + ' ' + e.message);
-  }
+function errStr(e) {
+  const parts = [];
+  try { parts.push('típus: ' + typeof e); } catch (x) {}
+  try { if (e && e.name) parts.push('név: ' + e.name); } catch (x) {}
+  try { if (e && e.message) parts.push('üzenet: ' + e.message); } catch (x) {}
+  try { parts.push('szöveg: ' + String(e)); } catch (x) {}
+  try { const j = JSON.stringify(e); if (j && j !== '{}') parts.push('json: ' + j); } catch (x) {}
+  try { if (e && typeof e === 'object') parts.push('kulcsok: ' + Object.keys(e).join(',')); } catch (x) {}
+  return parts.join(' | ');
+}
+function pick(mode) {
+  // requestDevice is called straight from the tap, nothing else runs before it
+  const opts = mode === 'all' ? { acceptAllDevices: true, optionalServices: OPTIONAL }
+             : mode === 'bare' ? { acceptAllDevices: true }
+             : { filters: [{ namePrefix: 'PAFERS' }], optionalServices: OPTIONAL };
+  log('Eszközválasztó megnyitása (' + mode + '): ' + JSON.stringify(opts));
+  let pr;
+  try { pr = bt().requestDevice(opts); }
+  catch (e) { log('requestDevice azonnal hibát dobott: ' + errStr(e)); return; }
+  Promise.resolve(pr).then(d => {
+    if (!d) { log('A választó nem adott vissza eszközt: ' + String(d)); return; }
+    return useDevice(d, false);
+  }).catch(e => log('Választás megszakítva vagy hiba: ' + errStr(e)));
 }
 async function useDevice(d, quick) {
   device = d; manualDisconnect = false;
@@ -267,7 +286,7 @@ async function connectGatt() {
     $('btnDisconnect').disabled = false;
     return true;
   } catch (e) {
-    log('Csatlakozási hiba: ' + e.name + ' ' + e.message);
+    log('Csatlakozási hiba: ' + errStr(e));
     setConn('bad', 'Nem sikerült csatlakozni');
     return false;
   }
@@ -303,6 +322,7 @@ async function discover() {
   $('protoText').textContent = 'Protokoll: ' + proto + (hasFtms && hasPaf ? ' (Pafers is van)' : '');
   log('Felismert protokoll: ' + proto + (hasFtms && hasPaf ? ' — a Pafers szolgáltatás is jelen van' : ''));
   setConn('on', 'Csatlakozva');
+  if ($('swAwake').checked) setAwake(true);
   $('lostBanner').style.display = 'none';
   $('btnConnect').disabled = true; $('knownBox').style.display = 'none';
   $('pafExtra').style.display = proto === 'Pafers' ? 'flex' : 'none';
@@ -563,8 +583,9 @@ window.addEventListener('pagehide', () => log('pagehide esemény'));
 ['touchstart', 'pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
 
 // ---------- UI wiring ----------
-$('btnConnect').onclick = () => { pick(false); if ($('swAwake').checked) setAwake(true); };
-$('btnAll').onclick = () => { pick(true); if ($('swAwake').checked) setAwake(true); };
+$('btnConnect').onclick = () => pick('pafers');
+$('btnAll').onclick = () => pick('all');
+$('btnBare').onclick = () => pick('bare');
 $('btnDisconnect').onclick = () => { manualDisconnect = true; clearTimeout(reconnectTimer); clearInterval(pollTimer); if (device && device.gatt.connected) device.gatt.disconnect(); else onDisconnected(); $('btnDisconnect').disabled = true; };
 $('swAwake').onchange = e => setAwake(e.target.checked);
 $('swPoll').onchange = () => { if ($('swPoll').checked) startPolling(); else { clearInterval(pollTimer); log('Adatlekérés kikapcsolva'); } };
@@ -590,7 +611,7 @@ $('btnPafQuery').onclick = async () => {
   await pafersCmd([0x55, 0x1f, 0x01, 0xff], 'lekérdezés 1f');
 };
 function allText() {
-  return ['Runaway Bluetooth-teszt v1', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
+  return ['Runaway Bluetooth-teszt v2', 'Eszköz: ' + (device ? (device.name || '?') : '–') + ' · protokoll: ' + (proto || '–'),
     'Megszakadások: ' + drops + ' · leghosszabb kiesés: ' + fmtNum(longestGap / 1000, 1) + ' mp · érintés nélkül: ' + fmtTime((Date.now() - lastTouch) / 1000),
     '', '--- Szolgáltatások ---', $('svcText').textContent, '', '--- Napló ---', ...logLines].join('\n');
 }
@@ -626,7 +647,7 @@ function installDemo() {
 }
 if (DEMO) installDemo();
 checkEnv();
-if ($('swAwake').checked && bt()) { /* real wake lock needs a tap; it is requested on Connect */ $('awakeInfo').textContent = 'A Csatlakozás gombra kapcsol be'; }
+if ($('swAwake').checked && bt()) { $('awakeInfo').textContent = 'Sikeres csatlakozás után kapcsol be'; }
 </script>
 </body>
 </html>
