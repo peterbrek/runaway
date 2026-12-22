@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Térkép-összehasonlítás</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../vendor/maplibre/maplibre-gl.css">
+<style>
+  body { margin: 0; background: #000; color: #fff; font: 13px Inter, sans-serif; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+  .cell { position: relative; height: 440px; border-radius: 12px; overflow: hidden; }
+  .cell > div.m { position: absolute; inset: 0; background: #101511; }
+  .lbl { position: absolute; z-index: 1000; left: 8px; top: 8px; background: rgba(0,0,0,.7); padding: 3px 8px; border-radius: 6px; }
+  .dark-tiles { filter: grayscale(1) invert(1) brightness(.85) contrast(1.05); }
+  .leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: #888 !important; font-size: 9px !important; }
+  .leaflet-control-attribution a { color: #aaa !important; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="cell"><div class="m" id="m0"></div><div class="lbl">A · positrino-dark</div></div>
+  <div class="cell"><div class="m" id="m1"></div><div class="lbl">B · gray-dark</div></div>
+  <div class="cell"><div class="m" id="m2"></div><div class="lbl">C · toner-dark</div></div>
+  <div class="cell"><div class="m" id="m3"></div><div class="lbl">Mostani (OSM kép)</div></div>
+</div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="../vendor/maplibre/maplibre-gl.js"></script>
+<script src="../vendor/maplibre/leaflet-maplibre-gl.js"></script>
+<script>
+const centre = [47.5262, 19.0458], styles = ['positrino-dark', 'gray-dark', 'toner-dark'];
+fetch('margitsziget.gpx').then(r => r.text()).then(t => {
+  const pts = [...new DOMParser().parseFromString(t, 'application/xml').querySelectorAll('trkpt')].map(p => [+p.getAttribute('lat'), +p.getAttribute('lon')]);
+  for (let i = 0; i < 4; i++) {
+    const m = L.map('m' + i, { zoomControl: false });
+    m.attributionControl.setPrefix(false);
+    if (i < 3) L.maplibreGL({ style: '../terkep-stilus/' + styles[i] + '.json' }).addTo(m);
+    else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19, className: 'dark-tiles' }).addTo(m);
+    L.polyline(pts.slice(0, 130), { color: '#3DDC84', weight: 7, lineCap: 'round' }).addTo(m);
+    L.polyline(pts.slice(129), { color: '#fff', opacity: .35, weight: 6, lineCap: 'round' }).addTo(m);
+    m.setView(centre, 16);
+  }
+});
+</script>
+</body>
+</html>
