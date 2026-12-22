@@ -13,7 +13,10 @@
 <style>
   :root { --neon: #D4FF3F; --card: #121212; --line: #222; --muted: #9A9A9A; --warn: #FF8A3D; --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  html, body { margin: 0; background: #000; color: #fff; font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; }
+  /* The page itself scrolls (not an inner box), so Bluefy can hide its toolbar on a swipe. While running, the run screen is a fixed
+     overlay and the page under it is a little taller than the screen, so a swipe still hides the bar; no pull-to-refresh bounce then. */
+  body.running { min-height: calc(100dvh + 160px); overscroll-behavior: none; }
   .cond { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
   .it { font-style: italic; }
   button { font: inherit; border: none; border-radius: 99px; padding: 12px 18px; font-weight: 700; font-size: 15px; background: #1E1E1E; color: #fff; cursor: pointer; }
@@ -24,10 +27,10 @@
   .muted { color: var(--muted); }
   .small { font-size: 12px; }
   .hidden { display: none !important; }
-  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  .screen { display: flex; flex-direction: column; box-sizing: border-box; }
 
   /* ---------- home ---------- */
-  #home { overflow-y: auto; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); display: block; }
+  #home { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); display: block; }
   .topbar { display: flex; align-items: center; justify-content: space-between; }
   .brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px; font-size: 20px; }
   .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
@@ -55,7 +58,7 @@
   .best b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; color: var(--neon); }
 
   /* ---------- routes ---------- */
-  #routes { overflow-y: auto; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 28px); display: block; }
+  #routes { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 28px); display: block; }
   .back { padding: 8px 12px 8px 0; background: transparent; color: var(--neon); font-size: 16px; font-weight: 600; }
   .iconbtn { width: 38px; height: 34px; padding: 0; background: #1A1A1A; display: inline-flex; align-items: center; justify-content: center; }
   .iconbtn.spin svg { animation: spin 1s linear infinite; }
@@ -89,7 +92,7 @@
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 24px); z-index: 4000; padding: 12px 18px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-weight: 700; font-size: 14px; white-space: nowrap; }
 
   /* ---------- run ---------- */
-  #run { padding: calc(var(--sat) + 8px) 16px calc(var(--sab) + 10px); gap: 0; }
+  #run { position: fixed; inset: 0; padding: calc(var(--sat) + 8px) 16px calc(var(--sab) + 10px); gap: 0; }
   .run-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .run-top .name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bigkm { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
@@ -129,7 +132,7 @@
   .holding .holdring { opacity: 1; }
 
   /* ---------- done ---------- */
-  #done { overflow-y: auto; display: block; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); }
+  #done { min-height: calc(100dvh + 2px); display: block; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); }
   .done-time { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 120px; line-height: .84; letter-spacing: -1.5px; padding-right: 8px; margin-top: 10px; }
   .badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-size: 13px; font-weight: 800; letter-spacing: .5px; margin-top: 14px; }
   .done-stats { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr 1.1fr; gap: 6px; margin-top: 16px; }
@@ -160,7 +163,7 @@
   #badgeCard .newpill { margin-left: 4px; }
 
   /* ---------- badges ---------- */
-  #badges { overflow-y: auto; padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 30px); display: block; }
+  #badges { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 30px); display: block; }
   .bigtotal { display: flex; align-items: baseline; gap: 5px; } .bigtotal span:first-child { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 72px; line-height: .88; padding-right: 4px; }
   .bigtotal .u { font-size: 16px; font-weight: 600; color: var(--muted); }
   .minis { display: flex; gap: 14px; text-align: right; } .minis div { display: flex; flex-direction: column; } .minis b { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 700; line-height: 1; } .minis span { font-size: 11px; color: var(--muted); }
@@ -375,6 +378,6 @@
 </section>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

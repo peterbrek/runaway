@@ -1,9 +1,9 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=6';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=6';
-import { Cloud } from './cloud.js?v=6';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=6';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=7';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=7';
+import { Cloud } from './cloud.js?v=7';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=7';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -44,6 +44,9 @@ let lastSaved = 0;
 
 function show(id) {
   ['home', 'routes', 'run', 'done', 'badges'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  document.body.classList.toggle('running', id === 'run');
+  // a new screen starts at its top, but 1 px down if the page was scrolled, so a hidden browser bar stays hidden
+  if (id !== 'run') { const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
   if (id === 'run' && map) setTimeout(() => map.invalidateSize(), 50);
 }
 
@@ -711,7 +714,6 @@ function renderBadgeCard() {
 function openBadges(from) {
   badgesFrom = from || 'home';
   show('badges');
-  $('badges').scrollTop = 0;
   renderBadges();
 }
 function closeBadges() {
