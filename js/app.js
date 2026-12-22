@@ -425,7 +425,7 @@ let map = null, routeLine = null, doneLayer = null, kmLayer = null, meMarker = n
 // they stay sharp on a retina screen. The style (terkep-stilus/) is dark grayscale with Hungarian names
 // and carries only the OpenStreetMap attribution. Without WebGL, or if the style cannot load, the map
 // falls back to OpenStreetMap's own raster tiles, darkened with a CSS filter (.dark-tiles).
-const MAP_STYLE = 'terkep-stilus/sotet.json?v=1';
+const MAP_STYLE = 'terkep-stilus/sotet.json?v=2';
 const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const TILE_OPTS = { attribution: ATTR, maxZoom: 19, className: 'dark-tiles' };

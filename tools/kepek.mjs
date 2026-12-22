@@ -5,13 +5,6 @@ mkdirSync('shots', { recursive: true });
 const log = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-const cmp = await browser.newPage({ viewport: { width: 1000, height: 950 }, deviceScaleFactor: 2 });
-cmp.on('console', m => log.push('cmp ' + m.type() + ': ' + m.text()));
-await cmp.goto('http://localhost:8000/teszt/terkep.html');
-await cmp.waitForTimeout(12000);
-await cmp.screenshot({ path: 'shots/osszehasonlitas.png' });
-log.push('cmp log: ' + await cmp.textContent('#log'));
-
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
 const pg = await ctx.newPage();
 pg.on('console', m => log.push('app ' + m.type() + ': ' + m.text()));
@@ -34,5 +27,12 @@ await pg.screenshot({ path: 'shots/futas-3km.png' });
 log.push('km at shot: ' + await km());
 log.push('attribution: ' + await pg.textContent('#map .leaflet-control-attribution'));
 log.push('canvas: ' + await pg.evaluate(() => !!document.querySelector('#map canvas.maplibregl-canvas')));
+// finish the run fast and look at the finish screen's map
+await pg.click('#btnPlay'); for (let i = 0; i < 30; i++) await pg.click('#btnSpUp');
+for (let i = 0; i < 600 && await pg.isHidden('#done'); i++) await pg.waitForTimeout(250);
+await pg.waitForTimeout(5000);
+await pg.screenshot({ path: 'shots/vege.png' });
+log.push('done visible: ' + !(await pg.isHidden('#done')));
+log.push('done canvas: ' + await pg.evaluate(() => !!document.querySelector('#doneMap canvas.maplibregl-canvas')));
 writeFileSync('shots/log.txt', log.join('\n'));
 await browser.close();
