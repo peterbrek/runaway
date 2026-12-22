@@ -1,9 +1,9 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=9';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=9';
-import { Cloud } from './cloud.js?v=9';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=9';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=10';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=10';
+import { Cloud } from './cloud.js?v=10';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -841,7 +841,10 @@ log('Runaway indul' + (DEMO ? ' (demó, ' + TIME_SCALE + '× idő)' : '') + ' ·
 takeLinkFromAddress();
 migrateRuns();
 setMode(mode);
-(routeSrc ? loadRoute(routeSrc, true) : Promise.resolve(false)).then(ok => {
+// demo only: ?demo&gpx=teszt/margitsziget.gpx loads a GPX from this site
+const DEMO_GPX = DEMO && /^[\w\-/]+\.gpx$/.test(params.get('gpx') || '') ? params.get('gpx') : null;
+(DEMO_GPX ? fetch(DEMO_GPX).then(r => r.text()).then(text => loadRoute({ type: 'file', text, name: DEMO_GPX.split('/').pop() }, true)).catch(() => false)
+  : routeSrc ? loadRoute(routeSrc, true) : Promise.resolve(false)).then(ok => {
   if (!ok) { route = null; routeSrc = null; store.del('routeSrc'); renderRouteCard(); setConnUI(); }
 }).then(checkResume);
 setConnUI();
