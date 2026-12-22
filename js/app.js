@@ -421,16 +421,34 @@ document.querySelectorAll('.modeSeg button').forEach(b => b.onclick = () => setM
 
 // ================= MAP =================
 let map = null, routeLine = null, doneLayer = null, kmLayer = null, meMarker = null, markerEl = null, followPausedUntil = 0;
-// OpenStreetMap's own tiles (no key needed), darkened with a CSS filter (.dark-tiles) to match the app.
+// Base map: vector tiles from tiles.versatiles.org (OpenStreetMap data, no key), drawn by MapLibre, so
+// they stay sharp on a retina screen. The style (terkep-stilus/) is dark grayscale with Hungarian names
+// and carries only the OpenStreetMap attribution. Without WebGL, or if the style cannot load, the map
+// falls back to OpenStreetMap's own raster tiles, darkened with a CSS filter (.dark-tiles).
+const MAP_STYLE = 'terkep-stilus/sotet.json?v=1';
 const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const TILE_OPTS = { attribution: ATTR, maxZoom: 19, className: 'dark-tiles' };
-const LEAFLET_PREFIX = '<a href="https://leafletjs.com">Leaflet</a>'; // without the flag Leaflet adds by default
+const hasWebGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+function addBaseLayer(m) {
+  m.attributionControl.setPrefix(false); // only "© OpenStreetMap" in the corner
+  const raster = () => L.tileLayer(TILE, TILE_OPTS).addTo(m);
+  if (!hasWebGL || !L.maplibreGL || params.has('raster')) return raster();
+  let gl;
+  try { gl = L.maplibreGL({ style: MAP_STYLE, interactive: false }).addTo(m); } catch (e) { return raster(); }
+  m.whenReady(() => {
+    const glMap = gl.getMaplibreMap && gl.getMaplibreMap();
+    if (!glMap) { m.removeLayer(gl); raster(); return; }
+    let loaded = false;
+    glMap.once('load', () => { loaded = true; });
+    // a style or WebGL failure before the first load swaps in the raster tiles; a single missing tile later does not
+    glMap.on('error', () => { if (!loaded && m.hasLayer(gl)) { m.removeLayer(gl); raster(); } });
+  });
+}
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('map', { zoomControl: false, attributionControl: true, inertia: true });
-  map.attributionControl.setPrefix(LEAFLET_PREFIX);
-  L.tileLayer(TILE, TILE_OPTS).addTo(map);
+  addBaseLayer(map);
   // only the runner's own touch pauses following; the app's own zooming does not
   const pause = () => { followPausedUntil = Date.now() + 15000; };
   map.getContainer().addEventListener('touchstart', pause, { passive: true });
@@ -686,7 +704,7 @@ function showDone(rec) {
   // coloured route on a small map
   setTimeout(() => {
     if (!window.L) return;
-    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); doneMap.attributionControl.setPrefix(LEAFLET_PREFIX); L.tileLayer(TILE, TILE_OPTS).addTo(doneMap); }
+    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); addBaseLayer(doneMap); }
     doneMap.eachLayer(l => { if (!(l instanceof L.TileLayer)) l.remove(); });
     doneMap.invalidateSize();
     const all = L.polyline(route.samples.map(p => [p.lat, p.lon]), { color: '#fff', opacity: .3, weight: 5 }).addTo(doneMap);

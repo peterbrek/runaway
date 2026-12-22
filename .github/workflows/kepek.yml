@@ -1,0 +1,28 @@
+# Temporary: renders the map test page and a demo run in headless Chromium (software WebGL)
+# and pushes the screenshots to the "kepek" branch. Triggered by a change to teszt/kepek.txt.
+name: Képernyőképek
+on:
+  push:
+    branches: [main]
+    paths: ['teszt/kepek.txt']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node tools/kepek.mjs
+      - name: Push screenshots
+        run: |
+          mkdir /tmp/out && cp shots/* /tmp/out/
+          git config user.name "Claude" && git config user.email "noreply@anthropic.com"
+          git checkout --orphan kepek && git rm -rfq . && cp /tmp/out/* . && git add . && git commit -qm "Képernyőképek ${GITHUB_SHA::7}"
+          git push -f origin kepek

@@ -40,7 +40,7 @@ fetch('margitsziget.gpx').then(r => r.text()).then(t => {
     try {
     const m = L.map('m' + i, { zoomControl: false });
     m.attributionControl.setPrefix(false);
-    if (i < 3) { const gl = L.maplibreGL({ style: '../terkep-stilus/' + styles[i] + '.json' }).addTo(m); gl.getMaplibreMap().on('error', e => log(styles[i] + ': ' + (e.error && e.error.message))); }
+    if (i < 3) { const gl = L.maplibreGL({ style: '../terkep-stilus/' + styles[i] + '.json' }).addTo(m); m.whenReady(() => gl.getMaplibreMap().on('error', e => log(styles[i] + ': ' + (e.error && e.error.message)))); }
     else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19, className: 'dark-tiles' }).addTo(m);
     L.polyline(pts.slice(0, 130), { color: '#3DDC84', weight: 7, lineCap: 'round' }).addTo(m);
     L.polyline(pts.slice(129), { color: '#fff', opacity: .35, weight: 6, lineCap: 'round' }).addTo(m);
