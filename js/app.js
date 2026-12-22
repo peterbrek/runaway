@@ -704,7 +704,7 @@ function showDone(rec) {
   // coloured route on a small map
   setTimeout(() => {
     if (!window.L) return;
-    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); addBaseLayer(doneMap); doneLines = L.layerGroup().addTo(doneMap); }
+    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, zoomSnap: 0.1, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); addBaseLayer(doneMap); doneLines = L.layerGroup().addTo(doneMap); }
     doneLines.clearLayers(); // the route lines only; the base map stays
     doneMap.invalidateSize();
     const all = L.polyline(route.samples.map(p => [p.lat, p.lon]), { color: '#fff', opacity: .3, weight: 5 }).addTo(doneLines);
