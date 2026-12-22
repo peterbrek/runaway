@@ -1,9 +1,9 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=8';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=8';
-import { Cloud } from './cloud.js?v=8';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=8';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=9';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=9';
+import { Cloud } from './cloud.js?v=9';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=9';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -62,7 +62,8 @@ function setConnUI() {
   $('tmText').textContent = st === 'connected' ? 'Kapcsolódva: ' + (tm.device && tm.device.name || 'futópad') + '. A gép gombjai is működnek.'
     : st === 'lost' ? 'A kapcsolat megszakadt, újracsatlakozás folyamatban…'
     : st === 'connecting' ? 'Csatlakozás…'
-    : tm.available ? 'Kapcsold be a futópadot.' : 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.';
+    : tm.available ? '' : 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.';
+  $('tmText').classList.toggle('hidden', !$('tmText').textContent);
   renderTmButtons();
   $('btnGo').disabled = !(route && st === 'connected');
   $('homeHint').textContent = !route ? 'Válassz útvonalat az Útvonalak gombbal.' : st !== 'connected' ? 'Indulás előtt csatlakozz a futópadhoz.' : '';
@@ -78,7 +79,6 @@ async function renderTmButtons() {
   if (known) {
     const q = document.createElement('button'); q.className = 'primary wide'; q.textContent = 'Csatlakozás: ' + (known.name || 'ismert gép');
     q.onclick = () => tm.use(known, true); box.appendChild(q);
-    const o = document.createElement('button'); o.textContent = 'Másik gép'; o.onclick = () => pickDevice(); box.appendChild(o);
   } else {
     const b = document.createElement('button'); b.className = 'primary wide'; b.textContent = 'Csatlakozás a futópadhoz'; b.disabled = !tm.available;
     b.onclick = () => pickDevice(); box.appendChild(b);
