@@ -17,7 +17,9 @@ Kipróbálás futópad nélkül: https://peterbrek.github.io/runaway/?demo (szim
 
 **Jelvények** (a kezdőképernyő alján): 25 jelvény négy csoportban. **Táv** (összesen 10–2 500 km), **Szint** (250–5 000 m és az Everest, a gép emelkedője szerint megmászott méter), **Útvonalak** (első útvonal, pályacsúcs, 5 pályacsúcs, 10 km-es útvonal végig, 5 és 10 különböző útvonal), **Csúcsok és sorozatok** (5 km, 10 km és félmaraton egyben, 3 és 8 hét egymás után legalább egy futással, 12 futás egy hónapban). Itt vannak az egyéni csúcsok (leggyorsabb 1, 5 és 10 km, leghosszabb futás, legtöbb szint) és az útvonal-csúcsok is. Mindent a futásnaplóból számol, külön nem tárol semmit.
 
-Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/badges.js` (jelvények, egyéni és útvonal-csúcsok), `js/app.js` (képernyők, fekete-fehér, sötét OpenStreetMap-térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `vendor/leaflet/`.
+Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/badges.js` (jelvények, egyéni és útvonal-csúcsok), `js/app.js` (képernyők, térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `vendor/leaflet/`, `vendor/maplibre/`.
+
+Térkép: vektoros OpenStreetMap-csempék a tiles.versatiles.org-ról (nem kell hozzá kulcs), MapLibre rajzolja, ezért retina kijelzőn is éles. A stílus a `terkep-stilus/sotet.json` (sötét, fekete-fehér, magyar nevek), a `tools/terkep-stilus.mjs` generálja. Ha a telefon nem tud WebGL-t, vagy a stílus nem töltődik be, az app az OpenStreetMap saját képcsempéire vált (próbához: `?raster`).
 
 
 ## Google Drive és táblázat
