@@ -832,7 +832,8 @@ $('btnCopyLog').onclick = async () => {
 $('btnGo').onclick = () => { if (route && tm.connected) startRun(); };
 function checkResume() {
   const cur = store.get('current', null);
-  if (!cur || !cur.run || Date.now() - cur.savedAt > 6 * 3600 * 1000) { store.del('current'); return; }
+  // nothing to resume if the belt never moved (the run screen was only opened)
+  if (!cur || !cur.run || !cur.run.everMoved || Date.now() - cur.savedAt > 6 * 3600 * 1000) { store.del('current'); return; }
   $('resumeCard').classList.remove('hidden');
   $('resumeText').textContent = cur.run.routeName + ' · ' + kmStr(cur.run.dist) + ' km · ' + clock(cur.run.time);
   $('btnResume').onclick = async () => {
