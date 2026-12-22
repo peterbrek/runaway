@@ -1,0 +1,24 @@
+# Temporary, on the "kepek" branch only: renders the run screen at ~3 km and commits the picture here.
+name: Képernyőképek
+on:
+  push:
+    branches: [kepek]
+permissions:
+  contents: write
+jobs:
+  shots:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node tools/kepek.mjs
+      - run: |
+          git config user.name "Claude" && git config user.email "noreply@anthropic.com"
+          git add shots && git commit -qm "Képernyőkép" && git push origin HEAD:kepek
