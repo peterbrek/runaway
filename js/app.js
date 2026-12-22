@@ -1,9 +1,9 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=7';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=7';
-import { Cloud } from './cloud.js?v=7';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=7';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=8';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=8';
+import { Cloud } from './cloud.js?v=8';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=8';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -62,7 +62,7 @@ function setConnUI() {
   $('tmText').textContent = st === 'connected' ? 'Kapcsolódva: ' + (tm.device && tm.device.name || 'futópad') + '. A gép gombjai is működnek.'
     : st === 'lost' ? 'A kapcsolat megszakadt, újracsatlakozás folyamatban…'
     : st === 'connecting' ? 'Csatlakozás…'
-    : tm.available ? 'Kapcsold be a futópadot. Az nRF Connect és a gép saját appja legyen bezárva.' : 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.';
+    : tm.available ? 'Kapcsold be a futópadot.' : 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.';
   renderTmButtons();
   $('btnGo').disabled = !(route && st === 'connected');
   $('homeHint').textContent = !route ? 'Válassz útvonalat az Útvonalak gombbal.' : st !== 'connected' ? 'Indulás előtt csatlakozz a futópadhoz.' : '';
