@@ -243,6 +243,10 @@
 
   /* ---------- log sheet ---------- */
   #logSheet { position: fixed; inset: 0; z-index: 3000; background: #000; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); display: flex; flex-direction: column; }
+  #demoSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; background: #141414; border-radius: 22px 22px 0 0; padding: 18px 18px calc(var(--sab) + 18px); box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
+  #demoSheet h2 { margin: 0; font-size: 17px; }
+  .demofab { position: fixed; z-index: 2500; right: 12px; bottom: calc(var(--sab) + 170px); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #2B2B2B; color: var(--neon); font-size: 12px; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  .democard { border: 1px dashed #3A3A3A; }
   #logSheet pre { flex: 1; overflow: auto; background: #0b0b0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; color: #cfcfcf; -webkit-user-select: text; user-select: text; }
 
   .leaflet-container { background: #101511; font-family: Inter, sans-serif; }
@@ -267,6 +271,12 @@
     <span style="display:flex;align-items:center;gap:12px"><span class="pill hrpill hidden" id="hHrPill"><svg class="heart" width="13" height="12" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><span id="hHr">–</span></span><span class="pill"><span class="dot" id="hDot"></span><span id="hConn">Nincs futópad</span></span></span>
   </div>
   <h1>Futás</h1>
+
+  <div class="card democard hidden" id="demoCard">
+    <div class="row"><h2>Demó · szimulált futópad és pulzusmérő</h2></div>
+    <div class="note" style="margin-top:6px">Futópad és pánt nélkül próbálhatod ki. 1. Csatlakozás a futópadhoz (PAFERS_DEMO), 2. Csatlakozás a pulzusmérőhöz (Polar H7 DEMO), 3. Indulás vagy Indulás útvonal nélkül. A demó futásai csak itt maradnak meg.</div>
+    <div class="row" style="margin-top:10px"><span class="muted small" id="demoState"></span><button class="smallbtn" id="btnDemo">Demó beállítások</button></div>
+  </div>
 
   <div class="card hidden" id="resumeCard">
     <h2>Félbehagyott futás</h2>
@@ -500,6 +510,13 @@
 </section>
 
 <!-- ================= LOG ================= -->
+<button class="demofab hidden" id="demoFab" aria-label="Demó beállítások">DEMÓ</button>
+<section id="demoSheet" class="hidden">
+  <div class="row"><h2>Demó beállítások</h2><button class="smallbtn" id="btnDemoClose">Kész</button></div>
+  <div class="optrow"><span>Idő gyorsítása</span><div class="seg sm" id="demoXSeg"><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="10">10×</button><button data-x="30">30×</button></div></div>
+  <div class="stepper"><span>Szimulált pulzus</span><span><button class="mini" id="demoHrDn" aria-label="Alacsonyabb pulzus">−</button><span class="val"><b id="demoHrVal">0</b><small>bpm</small></span><button class="mini" id="demoHrUp" aria-label="Magasabb pulzus">+</button></span></div>
+  <div class="muted small" style="margin-top:12px;line-height:1.4">A szimulált pulzus a sebességet és az emelkedőt követi, kis késéssel. Emeld meg, és megnézheted, hogyan lassít vagy veszi vissza az emelkedőt a zónatartás.</div>
+</section>
 <section id="logSheet" class="hidden">
   <div class="row"><b>Napló</b><div class="btns" style="margin:0"><button id="btnCopyLog" class="primary">Másolás</button><button id="btnCloseLog">Bezárás</button></div></div>
   <pre id="logText" style="margin-top:12px"></pre>
@@ -508,6 +525,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>

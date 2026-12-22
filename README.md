@@ -6,7 +6,7 @@ Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen lá
 
 **Cím:** https://peterbrek.github.io/runaway/ (Bluefy böngészőben)
 
-Kipróbálás futópad nélkül: https://peterbrek.github.io/runaway/?demo (szimulált gép; `&x=20` gyorsítja az időt).
+Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt, a Margitszigeti futókörrel). A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
 
 1. **Csatlakozás** → válaszd a `PAFERS_…` eszközt. Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik.
 2. **Útvonalak:** a Google Drive-mappád GPX-fájljai, vagy egy GPX a telefonról.

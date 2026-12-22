@@ -8,7 +8,8 @@ import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES 
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
-const TIME_SCALE = DEMO ? Math.max(1, Number(params.get('x') || 1)) : 1;
+// the demo's clock can run faster; it can be changed in the demo panel
+let TIME_SCALE = DEMO ? Math.max(1, Number(params.get('x') || 1)) : 1;
 const $ = id => document.getElementById(id);
 // The demo keeps its own storage, so a simulated run never reaches the real run log.
 const PREFIX = DEMO ? 'runaway.demo.' : 'runaway.';
@@ -1264,4 +1265,20 @@ renderBadgeCard();
 if (cloud.linked) { refreshLibrary(); syncRuns(); }
 window.addEventListener('online', () => syncRuns());
 setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); }, 120000);
+// ----- demo panel: speed up the clock, nudge the pretend pulse -----
+if (DEMO) {
+  $('demoCard').classList.remove('hidden'); $('demoFab').classList.remove('hidden');
+  const renderDemo = () => {
+    document.querySelectorAll('#demoXSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.x) === TIME_SCALE));
+    $('demoHrVal').textContent = (hr.offset > 0 ? '+' : '') + hr.offset;
+    $('demoState').textContent = TIME_SCALE + '× idő · pulzus ' + (hr.offset > 0 ? '+' : '') + hr.offset;
+  };
+  const openDemo = () => { renderDemo(); $('demoSheet').classList.remove('hidden'); };
+  $('btnDemo').onclick = openDemo; $('demoFab').onclick = openDemo;
+  $('btnDemoClose').onclick = () => $('demoSheet').classList.add('hidden');
+  document.querySelectorAll('#demoXSeg button').forEach(b => b.onclick = () => { TIME_SCALE = Number(b.dataset.x); hr.timeScale = TIME_SCALE; log('Demó: ' + TIME_SCALE + '× idő'); renderDemo(); });
+  $('demoHrDn').onclick = () => { hr.offset -= 10; renderDemo(); };
+  $('demoHrUp').onclick = () => { hr.offset += 10; renderDemo(); };
+  renderDemo();
+}
 if (DEMO) window.__runaway = { tm, hr, cloud, get cfg() { return cfg; }, get run() { return run; }, get route() { return route; }, get lib() { return lib; }, store };
