@@ -164,6 +164,66 @@
   .pbar i { display: block; height: 100%; width: 0; background: var(--neon); border-radius: 99px; transition: width .6s; }
   #badgeCard .newpill { margin-left: 4px; }
 
+  /* ---------- heart rate, zones, warm-up ---------- */
+  .heart { fill: #FF5A7A; flex-shrink: 0; }
+  .hrpill.warn .heart { fill: var(--warn); }
+  .hrrow { margin-top: 8px; display: flex; align-items: center; gap: 12px; }
+  .hricon { width: 40px; height: 40px; border-radius: 50%; background: #2A1018; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .hrrow .nm { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hrrow .bpm { margin-left: auto; display: flex; align-items: baseline; gap: 4px; }
+  .hrrow .bpm b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1; }
+  .smallbtn { padding: 7px 14px; font-size: 13px; }
+  .zlist { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+  .zrow { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 10px; font-size: 13px; color: #9A9A9A; }
+  .zrow.on { background: #102033; color: #fff; padding: 6px 8px; }
+  .zrow.on b:last-child { font-weight: 700; }
+  .zrow i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .zrow b { font-weight: 700; width: 26px; } .zrow span { flex: 1; } .zrow em { font-style: normal; }
+  .stepper { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: #E0E0E0; }
+  .stepper > span:last-child { display: flex; align-items: center; gap: 10px; }
+  .stepper .val { min-width: 70px; text-align: center; } .stepper .val b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; } .stepper .val small { font-size: 12px; color: var(--muted); margin-left: 3px; }
+  .optrow { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: #E0E0E0; }
+  .seg.sm button { padding: 6px 11px; font-size: 13px; }
+  .stats.hr { grid-template-columns: 1.05fr 1fr .7fr .95fr; }
+  .zstrip { margin-top: 12px; cursor: pointer; }
+  .zstrip .top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 8px; }
+  .zstrip .top b { color: #fff; } .zstrip .top span:first-child { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zbar { position: relative; margin-top: 7px; height: 10px; display: flex; gap: 3px; }
+  .zbar i { flex: 1; border-radius: 5px; opacity: .3; } .zbar i.t { opacity: 1; }
+  .zbar .mk { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; transition: left .8s; }
+  .zlab { margin-top: 4px; display: flex; gap: 3px; font-size: 10px; color: #8A8A8A; text-align: center; } .zlab span { flex: 1; } .zlab span.t { font-weight: 700; }
+  .ztxt { font-weight: 700; color: var(--muted); } .ztxt.hi { color: #FF9F43; } .ztxt.lo { color: #4DA3FF; }
+  .sptag { padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; margin-left: 6px; }
+  .sptag.z { background: #102033; color: #4DA3FF; } .sptag.dn { background: #2E1C08; color: #FF9F43; } .sptag.up { background: #0F2A1B; color: #3DDC84; }
+  .box.dn { box-shadow: inset 0 0 0 1.5px #FF9F43; } .box.up { box-shadow: inset 0 0 0 1.5px #3DDC84; }
+  .hrban { position: absolute; z-index: 600; left: 10px; right: 10px; top: 10px; padding: 9px 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+  .hrban b { display: block; font-size: 14px; } .hrban span { font-size: 12px; }
+  .hrban.dn { background: #2E1C08; box-shadow: inset 0 0 0 1px #FF9F43; color: #F2C7A8; } .hrban.dn b { color: #FFD2B3; } .hrban.dn .heart { fill: #FF9F43; }
+  .hrban.up { background: #0F2A1B; box-shadow: inset 0 0 0 1px #3DDC84; color: #BFEFD3; } .hrban.up b { color: #DFFBEA; } .hrban.up .heart { fill: #3DDC84; }
+  .hrban.warn { background: #262626; box-shadow: inset 0 0 0 1px #555; color: #CFCFCF; } .hrban.warn b { color: #fff; } .hrban.warn .heart { fill: #8A8A8A; }
+  .mapwrap.ban #chipLeft { top: 70px; } .mapwrap.ban #chipLegend { display: none; }
+  .ghostchip b.ahead { color: #3DDC84; } .ghostchip b.behind { color: #FF9F43; }
+  .ghost { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--neon); background: rgba(212,255,63,.18); box-sizing: border-box; }
+  .skipbtn { margin-top: 6px; padding: 6px 12px; font-size: 12px; background: #1E1E1E; }
+  .hrcard { margin-top: 18px; }
+  .hrcard .card { margin-top: 8px; }
+  .hrstats { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+  .hrstats .v { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px; line-height: 1; } .hrstats .v small { font-family: Inter, sans-serif; font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+  .hrstats .l { font-size: 12px; color: #8A8A8A; margin-top: 2px; }
+  .ztime { margin-top: 14px; height: 12px; display: flex; gap: 2px; border-radius: 6px; overflow: hidden; } .ztime i { display: block; height: 100%; }
+  .zleg { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #BDBDBD; } .zleg span { display: flex; align-items: center; gap: 5px; } .zleg i { width: 8px; height: 8px; border-radius: 2px; }
+  .zhold { margin-top: 14px; padding-top: 12px; border-top: 1px solid #222; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .freecard .note { margin-top: 6px; }
+  .freepanel { position: absolute; inset: 0; z-index: 550; background: #0E0E0E; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px; text-align: center; }
+  #run.free .freepanel { display: flex; }
+  #run.free #map { visibility: hidden; }
+  #run.free #chipLeft, #run.free #chipLegend, #run.free #chipGhost, #run.free #chipClimb, #run.free .profile, #run.free #rClimbStat { display: none !important; }
+  .fp-l { font-size: 13px; color: var(--muted); }
+  .fp-time { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 84px; line-height: .9; padding-right: 6px; }
+  .fp-sub { font-size: 14px; color: #CFCFCF; min-height: 20px; }
+  .freepanel button { margin-top: 14px; max-width: 280px; }
+  .zhold .r { text-align: right; } .zhold b.big { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; line-height: 1; }
+
   /* ---------- badges ---------- */
   #badges { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 30px); display: block; }
   .bigtotal { display: flex; align-items: baseline; gap: 5px; } .bigtotal span:first-child { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 72px; line-height: .88; padding-right: 4px; }
@@ -204,7 +264,7 @@
 <section id="home" class="screen">
   <div class="topbar">
     <span class="brand">RUNAWAY</span>
-    <span class="pill"><span class="dot" id="hDot"></span><span id="hConn">Nincs futópad</span></span>
+    <span style="display:flex;align-items:center;gap:12px"><span class="pill hrpill hidden" id="hHrPill"><svg class="heart" width="13" height="12" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><span id="hHr">–</span></span><span class="pill"><span class="dot" id="hDot"></span><span id="hConn">Nincs futópad</span></span></span>
   </div>
   <h1>Futás</h1>
 
@@ -220,6 +280,17 @@
     <div class="btns" id="tmBtns">
       <button class="primary wide" id="btnConnect">Csatlakozás a futópadhoz</button>
     </div>
+  </div>
+
+  <div class="card" id="hrCard">
+    <div class="row"><h2>Pulzusmérő</h2><span id="hrTopBtn"></span></div>
+    <div class="hrrow hidden" id="hrRow">
+      <span class="hricon"><svg class="heart" width="20" height="18" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg></span>
+      <div style="min-width:0"><div class="nm" id="hrName">Polar H7</div><div class="muted small" id="hrSub">kapcsolódva</div></div>
+      <div class="bpm"><b id="hrBpm">–</b><span class="muted small">bpm</span></div>
+    </div>
+    <div class="note hidden" id="hrText" style="margin-top:6px"></div>
+    <div class="btns" id="hrBtns"></div>
   </div>
 
   <div class="card">
@@ -243,6 +314,37 @@
 
   <button class="primary wide go" id="btnGo" disabled>Indulás</button>
   <div class="muted small" id="homeHint" style="margin-top:10px;min-height:16px"></div>
+
+  <div class="card freecard">
+    <div class="row"><h2>Szabad zónafutás</h2><span class="small muted" id="freeZone"></span></div>
+    <div class="note" id="freeNote"></div>
+    <button class="wide" id="btnFree" style="margin-top:12px" disabled>Indulás útvonal nélkül</button>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2>Zónatartás</h2>
+      <div class="seg" id="zoneSeg"><button data-z="0">Ki</button><button data-z="2">Z2</button><button data-z="3">Z3</button><button data-z="4">Z4</button></div>
+    </div>
+    <div class="note" id="zoneNote" style="margin-top:8px"></div>
+    <div class="zlist" id="zoneList"></div>
+    <div class="stepper"><span>Max. pulzus</span><span><button class="mini" id="maxDn" aria-label="Kisebb max. pulzus">−</button><span class="val"><b id="maxVal">177</b></span><button class="mini" id="maxUp" aria-label="Nagyobb max. pulzus">+</button></span></div>
+    <div class="stepper" id="capRow"><span>Sebességplafon</span><span><button class="mini" id="capDn" aria-label="Kisebb sebességplafon">−</button><span class="val"><b id="capVal">11,0</b><small>km/h</small></span><button class="mini" id="capUp" aria-label="Nagyobb sebességplafon">+</button></span></div>
+    <div class="muted small" id="zoneFoot" style="margin-top:10px;line-height:1.4"></div>
+  </div>
+
+  <div class="card">
+    <h2>Bemelegítés és levezetés</h2>
+    <div class="optrow"><span>Bemelegítés</span><div class="seg sm" id="warmSeg"><button data-v="0">Ki</button><button data-v="3">3'</button><button data-v="5">5'</button><button data-v="10">10'</button></div></div>
+    <div id="warmOpts">
+      <div class="stepper"><span>Sebessége</span><span><button class="mini" id="wsDn" aria-label="Lassabb bemelegítés">−</button><span class="val"><b id="wsVal">6,0</b><small>km/h</small></span><button class="mini" id="wsUp" aria-label="Gyorsabb bemelegítés">+</button></span></div>
+      <div class="stepper"><span>Utána indulj</span><span><button class="mini" id="rsDn" aria-label="Lassabb indulás">−</button><span class="val"><b id="rsVal">8,5</b><small>km/h</small></span><button class="mini" id="rsUp" aria-label="Gyorsabb indulás">+</button></span></div>
+    </div>
+    <div class="optrow"><span>Levezetés</span><div class="seg sm" id="coolSeg"><button data-v="0">Ki</button><button data-v="3">3'</button><button data-v="5">5'</button></div></div>
+    <div id="coolOpts">
+      <div class="stepper"><span>Sebessége</span><span><button class="mini" id="csDn" aria-label="Lassabb levezetés">−</button><span class="val"><b id="csVal">5,0</b><small>km/h</small></span><button class="mini" id="csUp" aria-label="Gyorsabb levezetés">+</button></span></div>
+    </div>
+    <div class="muted small" style="margin-top:10px;line-height:1.4">A bemelegítés az útvonal előtt megy, a levezetés a cél után. Egyik sem számít bele az útvonal idejébe.</div>
+  </div>
 
   <div class="card" id="badgeCard" style="cursor:pointer">
     <div class="row"><h2>Jelvények</h2><span class="small muted" id="hBadgeCount"></span></div>
@@ -297,17 +399,23 @@
   <div class="banner hidden" id="lostBanner"><b>Kapcsolat megszakadt · újracsatlakozás…</b>A futópad megy tovább. Megállítani most csak a gépen tudod. A kiesett távot az app pótolja.</div>
   <div class="run-top">
     <span class="name" id="rName"></span>
-    <span class="pill"><span class="dot" id="rDot"></span><span id="rConn">BH i.F2W</span></span>
+    <span style="display:flex;align-items:center;gap:12px;flex-shrink:0"><span class="pill hrpill hidden" id="rHrPill"><svg class="heart" width="13" height="12" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><span id="rHrName">H7</span></span><span class="pill"><span class="dot" id="rDot"></span><span id="rConn">BH i.F2W</span></span></span>
   </div>
   <div class="bigkm"><span class="v" id="rKm">0,00</span><span class="t" id="rTotal">/ 0,00</span></div>
-  <div class="stats">
+  <div class="stats" id="rStats">
     <div class="stat"><div class="v" id="rPace">–</div><div class="l">Átlagtempó</div></div>
     <div class="stat"><div class="v" id="rTime">0:00</div><div class="l">Idő</div></div>
-    <div class="stat"><div class="v" id="rClimb">+0</div><div class="l">Szint (m)</div></div>
+    <div class="stat" id="rClimbStat"><div class="v" id="rClimb">+0</div><div class="l">Szint (m)</div></div>
+    <div class="stat hidden" id="rHrStat"><div class="v" id="rHr">–</div><div class="l" id="rHrL">Pulzus</div></div>
+  </div>
+  <div class="zstrip hidden" id="zStrip">
+    <div class="top"><span><b>Zónatartás</b> · <span id="zRange">Z2</span></span><span id="zState"></span></div>
+    <div class="zbar" id="zBar"><i></i><i></i><i></i><i></i><i></i><span class="mk" id="zMark"></span></div>
+    <div class="zlab" id="zLab"><span>Z1</span><span>Z2</span><span>Z3</span><span>Z4</span><span>Z5</span></div>
   </div>
   <div class="ctl">
-    <div class="box">
-      <div><div class="l">Sebesség</div><div><span class="v" id="rSpeed">0,0</span><span class="u">km/h</span></div></div>
+    <div class="box" id="spBox">
+      <div><div class="l">Sebesség<span class="sptag hidden" id="rSpTag"></span></div><div><span class="v" id="rSpeed">0,0</span><span class="u">km/h</span></div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" id="btnSpUp" aria-label="Gyorsabb">+</button><button class="mini" id="btnSpDn" aria-label="Lassabb">−</button></div>
     </div>
     <div class="box" id="inclBox">
@@ -315,17 +423,20 @@
       <span class="tag auto" id="rAuto">AUTO</span>
     </div>
   </div>
-  <div class="mapwrap">
+  <div class="mapwrap" id="mapWrap">
     <div id="map"></div>
     <div class="chip" style="right:10px;top:10px" id="chipLeft"><span class="muted">Hátra</span> <b id="rLeft">0,00 km</b></div>
+    <div class="chip ghostchip hidden" style="left:10px;top:10px" id="chipGhost"><span class="muted">Csúcs</span> <b id="rGhost">0:00</b></div>
     <div class="chip hidden" style="left:10px;bottom:10px;right:10px;text-align:left" id="chipClimb"></div>
-    <div class="chip" style="right:10px;top:48px"><span class="legend">gyors<i></i>lassú</span></div>
+    <div class="chip" style="right:10px;top:48px" id="chipLegend"><span class="legend">gyors<i></i>lassú</span></div>
+    <div class="freepanel" id="freePanel"><div class="fp-l" id="fLabel">Edzésidő</div><div class="fp-time" id="fTime">0:00</div><div class="fp-sub" id="fSub"></div><button class="wide" id="btnEnd">Végeztem</button></div>
+    <div class="hrban hidden" id="hrBan"><svg class="heart" width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><div style="min-width:0"><b id="hrBanT"></b><span id="hrBanS"></span></div></div>
   </div>
   <div class="profile" id="profile"></div>
   <div class="bottom">
     <button class="round big" id="btnPlay">Start</button>
     <button class="lockbtn" id="btnLock" aria-label="Képernyő zárolása"><svg width="17" height="20" viewBox="0 0 20 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="2" y="10" width="16" height="12" rx="2"/><path d="M6 10V7a4 4 0 0 1 8 0v3"/></svg></button>
-    <div class="hint" id="rHint">Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.</div>
+    <div><div class="hint" id="rHint">Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.</div><button class="skipbtn hidden" id="btnSkipWarm">Bemelegítés kihagyása</button></div>
   </div>
   <div class="lock hidden" id="lockOverlay"><span>Zárolva · a feloldáshoz tartsd lenyomva</span></div>
 </section>
@@ -343,8 +454,21 @@
     <div class="stat"><div class="v" id="dClimb">+0</div><div class="l">Szint</div></div>
     <div class="stat"><div class="v" id="dFast">–</div><div class="l">Legjobb km</div></div>
   </div>
-  <div class="warnbox hidden" id="dRunning"><span>A futópad még megy.</span><button class="primary" id="btnDoneStop">Stop</button></div>
-  <div class="done-map"><div id="doneMap"></div><div class="chip" style="right:8px;top:8px;z-index:500"><span class="legend">gyors<i></i>lassú</span></div></div>
+  <div class="warnbox hidden" id="dRunning"><span id="dRunText">A futópad még megy.</span><button class="primary" id="btnDoneStop">Stop</button></div>
+  <div class="done-map" id="doneMapWrap"><div id="doneMap"></div><div class="chip" style="right:8px;top:8px;z-index:500"><span class="legend">gyors<i></i>lassú</span></div></div>
+  <div class="hrcard hidden" id="dHrWrap">
+    <div class="sec-title" style="margin-top:0">Pulzus</div>
+    <div class="card">
+      <div class="hrstats">
+        <div><div class="v" id="dHrAvg">–<small>bpm</small></div><div class="l">Átlag</div></div>
+        <div><div class="v" id="dHrMax">–<small>bpm</small></div><div class="l">Max</div></div>
+        <div><div class="v" id="dHrPct">–</div><div class="l" id="dHrPctL">Célzónában</div></div>
+      </div>
+      <div class="ztime" id="dZTime"></div>
+      <div class="zleg" id="dZLeg"></div>
+      <div class="zhold hidden" id="dZHold"><div><div style="font-size:14px;font-weight:600" id="dZHoldT"></div><div class="muted small" style="margin-top:2px" id="dZHoldS"></div></div><div class="r"><b class="big" id="dZHoldR"></b><div class="muted small" style="margin-top:2px">km/h között</div></div></div>
+    </div>
+  </div>
   <div id="dNewWrap" class="hidden"><div class="sec-title row"><span id="dNewTitle">Új jelvény</span><span class="muted small">Jelvények ›</span></div><div class="newbadges" id="dNew"></div></div>
   <div id="dPRs"></div>
   <div id="dSplitsWrap" class="hidden"><div class="sec-title">Részidők</div><div id="dSplits"></div></div>
@@ -382,6 +506,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=13"></script>
+<script type="module" src="js/app.js?v=14"></script>
 </body>
 </html>

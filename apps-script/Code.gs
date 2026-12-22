@@ -4,14 +4,14 @@
  * Telepítés: a táblázatból Bővítmények › Apps Script, ide bemásolva, majd setup.
  * A részletes lépések az app tárolójának README-jében vannak.
  */
-const VERZIO = 1;
+const VERZIO = 2;
 const MAPPA_NEV = 'Runaway útvonalak';
 const ALAP_APP_CIM = 'https://peterbrek.github.io/runaway/';
 
 const LAP_FUTASOK = 'Futások';
 const LAP_UTVONALAK = 'Útvonalak';
 const FUTAS_OSZLOPOK = ['ID', 'Dátum', 'Útvonal', 'Emelkedő', 'Táv (km)', 'Idő', 'Tempó (/km)', 'Szint (m)', 'Célba ért',
-  'Útvonal hossza (km)', 'Részidők (mp/km)', 'Idő (mp)', 'Útvonal ID', 'Tempócsíkok'];
+  'Útvonal hossza (km)', 'Részidők (mp/km)', 'Átlagpulzus', 'Max pulzus', 'Pulzuszónák (mp)', 'Zónatartás', 'Idő (mp)', 'Útvonal ID', 'Tempócsíkok'];
 const FUTAS_REJTETT = ['ID', 'Idő (mp)', 'Útvonal ID', 'Tempócsíkok'];
 const UTVONAL_OSZLOPOK = ['ID', 'Név', 'Fájl', 'Táv (km)', 'Szint (m)', 'Magasság', 'Forrás', 'Módosítva', 'Feltöltve', 'Alakzat', 'Profil'];
 const UTVONAL_REJTETT = ['ID', 'Alakzat', 'Profil'];
@@ -268,7 +268,10 @@ function futasMentes_(f) {
     s[F['Idő (mp)']] = ido;
     s[F['Tempó (/km)']] = tav > 10 ? tempo_(ido / (tav / 1000)) : '';
     s[F['Szint (m)']] = Math.round(Number(f.climb) || 0);
-    s[F['Célba ért']] = f.completed ? 'igen' : 'nem';
+    s[F['Célba ért']] = f.free ? 'szabad futás' : f.completed ? 'igen' : 'nem';
+    if (Number(f.hrAvg) > 0) { s[F['Átlagpulzus']] = Math.round(Number(f.hrAvg)); s[F['Max pulzus']] = Math.round(Number(f.hrMax) || 0); }
+    if (Array.isArray(f.zt)) s[F['Pulzuszónák (mp)']] = f.zt.slice(0, 5).map(function (x) { return Math.round(Number(x) || 0); }).join(', ');
+    if (f.zh && typeof f.zh === 'object') s[F['Zónatartás']] = 'Z' + (Number(f.zh.z) || 0) + ' · ' + (Number(f.zh.dn) || 0) + '× lassított, ' + (Number(f.zh.up) || 0) + '× gyorsított';
     s[F['Útvonal hossza (km)']] = Math.round((Number(f.total) || 0) / 10) / 100;
     s[F['Részidők (mp/km)']] = Array.isArray(f.splits) ? f.splits.map(function (x) { return Math.round(Number(x) || 0); }).join(', ') : '';
     s[F['Tempócsíkok']] = Array.isArray(f.chunks) ? JSON.stringify(f.chunks).slice(0, 45000) : '';
@@ -298,6 +301,9 @@ function futasok_() {
       dist: Math.round((Number(s[F['Táv (km)']]) || 0) * 1000), time: ido || 0, climb: Number(s[F['Szint (m)']]) || 0,
       completed: String(s[F['Célba ért']]).toLowerCase() === 'igen', total: Math.round((Number(s[F['Útvonal hossza (km)']]) || 0) * 1000),
       splits: String(s[F['Részidők (mp/km)']] || '').split(/[,;\s]+/).map(Number).filter(function (x) { return x > 0; }),
+      free: String(s[F['Célba ért']]) === 'szabad futás' || undefined,
+      hrAvg: Number(s[F['Átlagpulzus']]) || undefined, hrMax: Number(s[F['Max pulzus']]) || undefined,
+      zt: s[F['Pulzuszónák (mp)']] ? String(s[F['Pulzuszónák (mp)']]).split(/[,;\s]+/).map(Number) : undefined,
       _csikok: s[F['Tempócsíkok']]
     });
   });

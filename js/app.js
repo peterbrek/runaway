@@ -4,6 +4,7 @@ import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, n
 import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=10';
 import { Cloud } from './cloud.js?v=10';
 import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=11';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -41,6 +42,14 @@ let mode = store.get('mode', 100);
 let machine = { speed: 0, incline: 0, at: 0 };
 let run = null;          // the run in progress
 let lastSaved = 0;
+let lastCmdAt = 0;       // when the app last sent a speed itself (a change after that is the runner's own)
+let ghost = null, ghostMarker = null, cool = null, banner = null;
+let freeSaved;           // the chosen route, kept aside while a run without a route is on
+// settings: zone hold, warm-up and cool-down
+const CFG_DEFAULT = { maxHr: 177, zone: 2, cap: 11, warm: 5, warmSpeed: 6, runSpeed: 8.5, cool: 3, coolSpeed: 5 };
+let cfg = { ...CFG_DEFAULT, ...store.get('cfg', {}) };
+const MIN_ZONE_SPEED = 5;
+const hr = DEMO ? new DemoHeartRate(log, store, () => machine, TIME_SCALE, Number(params.get('hr') || 0)) : new HeartRate(log, store);
 
 function show(id) {
   ['home', 'routes', 'run', 'done', 'badges'].forEach(s => $(s).classList.toggle('hidden', s !== id));
@@ -65,7 +74,8 @@ function setConnUI() {
     : tm.available ? '' : 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.';
   $('tmText').classList.toggle('hidden', !$('tmText').textContent);
   renderTmButtons();
-  $('btnGo').disabled = !(route && st === 'connected');
+  $('btnGo').disabled = !(route && !route.free && st === 'connected');
+  $('btnFree').disabled = st !== 'connected';
   $('homeHint').textContent = !route ? 'Válassz útvonalat az Útvonalak gombbal.' : st !== 'connected' ? 'Indulás előtt csatlakozz a futópadhoz.' : '';
   $('lostBanner').classList.toggle('hidden', !(run && st === 'lost'));
   if (markerEl) markerEl.classList.toggle('lost', st === 'lost');
@@ -88,6 +98,81 @@ function pickDevice() {
   try { tm.pick().catch(e => log('Választás: ' + errText(e))); } catch (e) { log('Választás: ' + errText(e)); }
 }
 tm.addEventListener('state', setConnUI);
+
+// ----- heart-rate strap -----
+const hrShort = () => { const m = /H\d+/i.exec(hr.name); return m ? m[0].toUpperCase() : 'Pánt'; };
+function setHrUI() {
+  const st = hr.state, on = st === 'connected';
+  $('hrRow').classList.toggle('hidden', !(on || st === 'lost'));
+  $('hrName').textContent = hr.name;
+  $('hrSub').textContent = on ? (hr.contact ? 'kapcsolódva' : 'nincs bőrkontaktus · nedvesítsd meg a pántot') + (hr.battery != null ? ' · elem ' + hr.battery + ' %' : '')
+    : st === 'lost' ? 'kiesett · újracsatlakozás…' : '';
+  $('hrText').textContent = st === 'connecting' ? 'Csatlakozás…'
+    : !hr.available ? 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.'
+    : st === 'idle' ? 'Tedd fel a pántot nedves érintkezőkkel, és csatlakozz hozzá. A zónatartáshoz kell.' : '';
+  $('hrText').classList.toggle('hidden', !$('hrText').textContent);
+  renderHrButtons();
+  setHrLive();
+}
+function setHrLive() {
+  const st = hr.state, shown = st === 'connected' || st === 'lost';
+  ['hHrPill', 'rHrPill'].forEach(id => { $(id).classList.toggle('hidden', !shown); $(id).classList.toggle('warn', !hr.fresh); });
+  $('hHr').textContent = hr.fresh ? hr.bpm : st === 'lost' ? 'kiesett' : '–';
+  $('rHrName').textContent = hr.fresh ? hrShort() : st === 'lost' ? 'kiesett' : hrShort();
+  $('hrBpm').textContent = hr.fresh ? hr.bpm : '–';
+}
+async function renderHrButtons() {
+  const top = $('hrTopBtn'), box = $('hrBtns');
+  top.innerHTML = ''; box.innerHTML = '';
+  if (hr.state === 'connected' || hr.state === 'lost') {
+    const b = document.createElement('button'); b.className = 'smallbtn'; b.textContent = 'Bontás'; b.onclick = () => hr.disconnect(); top.appendChild(b); return;
+  }
+  if (hr.state !== 'idle') return;
+  const known = hr.available ? await hr.knownDevice() : null;
+  if (hr.state !== 'idle') return;
+  const b = document.createElement('button'); b.className = 'wide';
+  if (known) { b.textContent = 'Csatlakozás: ' + (known.name || 'ismert pánt'); b.onclick = () => hr.use(known, true).catch(e => log('Pulzusmérő: ' + errText(e))); }
+  else { b.textContent = 'Csatlakozás a pulzusmérőhöz'; b.disabled = !hr.available; b.onclick = () => { try { hr.pick().catch(e => log('Pulzusmérő választás: ' + errText(e))); } catch (e) { log('Pulzusmérő választás: ' + errText(e)); } }; }
+  box.appendChild(b);
+}
+hr.addEventListener('state', setHrUI);
+hr.addEventListener('hr', () => { setHrLive(); if (run && !run.finished) renderHr(); });
+
+// ----- settings: zone hold, warm-up, cool-down -----
+function saveCfg() { store.set('cfg', cfg); renderSettings(); }
+function renderSettings() {
+  document.querySelectorAll('#zoneSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.z) === cfg.zone));
+  const b = zoneBounds(cfg.maxHr);
+  $('zoneList').innerHTML = [1, 2, 3, 4, 5].map(z => `<div class="zrow${z === cfg.zone ? ' on' : ''}"><i style="background:${ZONE_COLOURS[z]}"></i><b>Z${z}</b><span>${ZONE_NAMES[z]}</span><em>${b[z - 1]}–${b[z]}</em></div>`).join('');
+  $('zoneNote').textContent = cfg.zone ? 'Ha a pulzusod a zóna fölött van, lassít, ha alatta, gyorsít, 0,5 km/h-s lépésekben.' : 'Ki: a sebességet te állítod, a pulzusodat így is mutatja.';
+  $('maxVal').textContent = cfg.maxHr;
+  $('capVal').textContent = num(cfg.cap);
+  $('capRow').classList.toggle('hidden', !cfg.zone);
+  $('zoneFoot').textContent = cfg.zone ? MIN_ZONE_SPEED + ' km/h alá nem lassít, a plafon fölé nem gyorsít. A zónák a max. pulzusból számolódnak.' : 'A zónák a max. pulzusból számolódnak.';
+  document.querySelectorAll('#warmSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === cfg.warm));
+  document.querySelectorAll('#coolSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === cfg.cool));
+  $('warmOpts').classList.toggle('hidden', !cfg.warm);
+  $('coolOpts').classList.toggle('hidden', !cfg.cool);
+  $('wsVal').textContent = num(cfg.warmSpeed); $('rsVal').textContent = num(cfg.runSpeed); $('csVal').textContent = num(cfg.coolSpeed);
+  $('freeZone').textContent = cfg.zone ? 'Z' + cfg.zone + ' · ' + b[cfg.zone - 1] + '–' + b[cfg.zone] + ' bpm' : 'zónatartás nélkül';
+  $('freeNote').textContent = (cfg.warm ? cfg.warm + ' perc bemelegítés, utána ' : 'Útvonal nélkül, ')
+    + (cfg.zone ? 'a Z' + cfg.zone + ' zónában tart, amíg azt nem mondod, hogy végeztél.' : 'te állítod a sebességet, amíg azt nem mondod, hogy végeztél.')
+    + (cfg.cool ? ' Utána ' + cfg.cool + ' perc levezetés, és megáll a gép.' : ' Utána megáll a gép.');
+}
+const clampStep = (v, d, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v + d)) * 10) / 10;
+document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => { cfg.zone = Number(b.dataset.z); saveCfg(); });
+document.querySelectorAll('#warmSeg button').forEach(b => b.onclick = () => { cfg.warm = Number(b.dataset.v); saveCfg(); });
+document.querySelectorAll('#coolSeg button').forEach(b => b.onclick = () => { cfg.cool = Number(b.dataset.v); saveCfg(); });
+$('maxDn').onclick = () => { cfg.maxHr = clampStep(cfg.maxHr, -1, 130, 220); saveCfg(); };
+$('maxUp').onclick = () => { cfg.maxHr = clampStep(cfg.maxHr, 1, 130, 220); saveCfg(); };
+$('capDn').onclick = () => { cfg.cap = clampStep(cfg.cap, -0.5, 6, MAX_SPEED); saveCfg(); };
+$('capUp').onclick = () => { cfg.cap = clampStep(cfg.cap, 0.5, 6, MAX_SPEED); saveCfg(); };
+$('wsDn').onclick = () => { cfg.warmSpeed = clampStep(cfg.warmSpeed, -0.5, 3, 10); saveCfg(); };
+$('wsUp').onclick = () => { cfg.warmSpeed = clampStep(cfg.warmSpeed, 0.5, 3, 10); saveCfg(); };
+$('rsDn').onclick = () => { cfg.runSpeed = clampStep(cfg.runSpeed, -0.5, 4, MAX_SPEED); saveCfg(); };
+$('rsUp').onclick = () => { cfg.runSpeed = clampStep(cfg.runSpeed, 0.5, 4, MAX_SPEED); saveCfg(); };
+$('csDn').onclick = () => { cfg.coolSpeed = clampStep(cfg.coolSpeed, -0.5, 3, 10); saveCfg(); };
+$('csUp').onclick = () => { cfg.coolSpeed = clampStep(cfg.coolSpeed, 0.5, 3, 10); saveCfg(); };
 
 // ================= GOOGLE SHEET + DRIVE =================
 const cloud = new Cloud(store, log, DEMO);
@@ -466,6 +551,8 @@ function buildRunMap() {
     const p = posAt(route, k);
     L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="km-marker" data-km="${k}">${k / 1000}</div>`, iconSize: [20, 20] }), interactive: false }).addTo(kmLayer);
   }
+  if (ghostMarker) { ghostMarker.remove(); ghostMarker = null; }
+  if (ghost) ghostMarker = L.marker(ll[0], { icon: L.divIcon({ className: '', html: '<div class="ghost"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 900 }).addTo(map);
   meMarker = L.marker(ll[0], { icon: L.divIcon({ className: '', html: '<div class="me" id="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
   markerEl = null;
   map.setView(ll[0], 16, { animate: false });
@@ -487,7 +574,7 @@ function segmentLatLngs(a, b) {
   return out;
 }
 function drawDone() {
-  if (!doneLayer || !run) return;
+  if (!doneLayer || !run || route.free) return;
   doneLayer.clearLayers();
   const avg = run.dist > 0 ? run.time / (run.dist / 1000) : 0;
   const chunks = run.chunks;
@@ -523,21 +610,87 @@ function updateProfile() {
 function newRun() {
   return { routeId: route.id, routeName: route.name, mode, startedAt: Date.now(), dist: 0, time: 0, climb: 0,
     chunks: [], chunkStart: { d: 0, t: 0 }, kmTimes: [], lastTick: 0, finished: false, completed: false,
-    autoIncline: mode > 0, lastInclineSent: null, lastInclineAt: 0, prevMachineIncline: null, lostAt: 0, lostSpeed: 0, everMoved: false };
+    autoIncline: mode > 0, lastInclineSent: null, lastInclineAt: 0, prevMachineIncline: null, lostAt: 0, lostSpeed: 0, everMoved: false,
+    // warm-up before the route; the route's time and distance start after it
+    phase: cfg.warm > 0 ? 'warm' : 'run', warmLeft: cfg.warm * 60, warmSpeed: cfg.warmSpeed, runSpeed: cfg.runSpeed, started: false,
+    needRunSpeed: cfg.warm > 0 || cfg.zone > 0,
+    // pulse and zone hold
+    hrSum: 0, hrTime: 0, hrMax: 0, zt: [0, 0, 0, 0, 0, 0], zone: cfg.zone, zoneOn: cfg.zone > 0,
+    zDir: 0, zSince: 0, zAdjAt: 0, zDown: 0, zUp: 0, zMin: null, zMax: null, inclineCut: 0 };
 }
 function startRun(resumeData) {
-  run = resumeData || newRun();
+  run = resumeData ? { ...newRun(), phase: 'run', needRunSpeed: false, ...resumeData } : newRun();
   run.lastTick = 0;
   run.kmTimes = run.kmTimes || [];
-  $('rName').textContent = route.name;
-  $('rTotal').textContent = '/ ' + kmStr(route.total);
+  if (route.free) { run.free = true; run.mode = 0; run.autoIncline = false; }
+  $('run').classList.toggle('free', !!route.free);
+  cool = null; banner = null;
+  ghost = buildGhost(bestFor(route.id, run.mode));
+  $('rName').textContent = route.name + (route.free && run.zone ? ' · Z' + run.zone : '');
+  $('rTotal').textContent = route.free ? 'km' : '/ ' + kmStr(route.total);
   $('rMode').textContent = run.mode ? '· ' + run.mode + ' %' : '';
+  $('btnEnd').textContent = cfg.cool ? 'Végeztem · levezetés' : 'Végeztem';
   show('run');
-  buildRunMap();
-  drawDone();
+  if (!route.free) { buildRunMap(); drawDone(); }
   keepAwake(true);
   render();
-  log('Futás indul: ' + route.name + ' · emelkedő ' + run.mode + ' %');
+  log('Futás indul: ' + route.name + ' · emelkedő ' + run.mode + ' %' + (run.phase === 'warm' ? ' · bemelegítés ' + cfg.warm + ' perc' : '')
+    + (run.zoneOn ? ' · zónatartás Z' + run.zone : '') + (ghost ? ' · csúcs ' + clock(ghost.time) : ''));
+}
+// ----- a run without a route: warm-up, zone hold for as long as you like, then cool-down -----
+const makeFreeRoute = () => ({ id: 'free', name: 'Szabad futás', total: 500000, hasEle: false, samples: [{ lat: 0, lon: 0, d: 0, es: 0 }], eleMin: 0, eleMax: 0, free: true });
+function startFreeRun(resumeData) {
+  if (!tm.connected) return;
+  if (freeSaved === undefined) freeSaved = route;
+  route = makeFreeRoute();
+  startRun(resumeData);
+}
+function restoreRoute() { if (freeSaved !== undefined) { route = freeSaved; freeSaved = undefined; } }
+$('btnFree').onclick = () => startFreeRun();
+$('btnEnd').onclick = () => {
+  if (!run || run.finished) return;
+  if (run.everMoved) finishRun(false); else abandonRun();
+};
+function endWarm() {
+  if (!run || run.phase !== 'warm') return;
+  run.phase = 'run'; run.warmLeft = 0; run.lastTick = 0; run.needRunSpeed = true;
+  if (tm.connected && machine.speed > 0.05) { tm.setSpeed(run.runSpeed); lastCmdAt = performance.now(); run.needRunSpeed = false; }
+  run.zAdjAt = run.time; run.zSince = run.time;
+  toast('Indul az útvonal · ' + num(run.runSpeed) + ' km/h');
+  log('Bemelegítés vége');
+  render();
+}
+function abandonRun() {
+  if (tm.connected && machine.speed > 0.05) tm.stop();
+  run = null; store.del('current'); keepAwake(false);
+  restoreRoute();
+  show('home'); setConnUI(); renderRouteCard();
+  toast('Futás megszakítva');
+}
+// ----- record ghost: where your best run on this route was at the same time -----
+function buildGhost(rec) {
+  if (!rec || !(rec.time > 0) || !(rec.dist > 0)) return null;
+  let pts = [[0, 0]], t = 0;
+  if (Array.isArray(rec.chunks) && rec.chunks.length > 3) {
+    for (const c of rec.chunks) { const [a, b, pace] = Array.isArray(c) ? c : [c.a, c.b, c.pace]; if (b > a && pace > 0) { t += (b - a) / 1000 * pace; pts.push([b, t]); } }
+  } else if (Array.isArray(rec.splits) && rec.splits.length) {
+    rec.splits.forEach((x, i) => { t += x; pts.push([(i + 1) * 1000, t]); });
+  }
+  if (pts[pts.length - 1][0] < rec.dist - 1) pts.push([rec.dist, rec.time]);
+  const last = pts[pts.length - 1];
+  if (last[1] > 0) { const k = rec.time / last[1]; pts = pts.map(([d, x]) => [d, x * k]); }
+  pts = pts.filter((p, i) => i === 0 || p[0] > pts[i - 1][0]);
+  return { time: rec.time, dist: rec.dist, pts };
+}
+function ghostTimeAt(d) {
+  const p = ghost.pts;
+  for (let i = 1; i < p.length; i++) if (d <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (d - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
+  return ghost.time * d / ghost.dist;
+}
+function ghostDistAt(t) {
+  const p = ghost.pts;
+  for (let i = 1; i < p.length; i++) if (t <= p[i][1]) return p[i - 1][0] + (p[i][0] - p[i - 1][0]) * (t - p[i - 1][1]) / ((p[i][1] - p[i - 1][1]) || 1);
+  return ghost.dist;
 }
 function addDistance(speedKmh, dt, filled) {
   if (!run || run.finished || dt <= 0) return;
@@ -563,17 +716,84 @@ function addDistance(speedKmh, dt, filled) {
   if (run.dist >= route.total && !run.finished) finishRun(true);
 }
 tm.addEventListener('data', e => {
-  const d = e.detail, now = performance.now();
+  const d = e.detail, now = performance.now(), prev = machine;
   machine = d;
   $('rSpeed').textContent = num(d.speed);
   $('rIncl').textContent = d.incline;
+  coolTick(d, now);
   $('dRunning').classList.toggle('hidden', !(d.speed > 0.05 && !$('done').classList.contains('hidden')));
   if (!run || run.finished) return;
   const dt = run.lastTick ? Math.min((now - run.lastTick) / 1000, 3) * TIME_SCALE : 0;
   run.lastTick = now;
-  if (d.speed > 0.05) { run.everMoved = true; addDistance(d.speed, dt); }
+  const moving = d.speed > 0.05, wasMoving = prev.speed > 0.05;
+  // a speed change the app did not ask for (the machine's buttons): the zone hold waits and goes on from there
+  if (moving && wasMoving && Math.abs(d.speed - prev.speed) >= 0.3 && now - lastCmdAt > 12000) { run.zAdjAt = run.time; run.zSince = run.time; }
+  if (run.phase === 'warm') {
+    if (moving) {
+      if (!run.started || !wasMoving) { run.started = true; tm.setSpeed(run.warmSpeed); lastCmdAt = now; log('Bemelegítés ' + num(run.warmSpeed) + ' km/h'); }
+      run.warmLeft -= dt;
+      if (run.warmLeft <= 0) endWarm();
+    }
+    return;
+  }
+  if (moving) {
+    if (run.needRunSpeed) { run.needRunSpeed = false; tm.setSpeed(run.runSpeed); lastCmdAt = now; run.zAdjAt = run.time; }
+    run.started = true; run.everMoved = true;
+    addDistance(d.speed, dt);
+    pulseTick(dt);
+  }
   watchManualIncline(d.incline);
 });
+// pulse statistics, counted on the route only
+function pulseTick(dt) {
+  if (!hr.fresh || dt <= 0) return;
+  run.hrSum += hr.bpm * dt; run.hrTime += dt; run.hrMax = Math.max(run.hrMax, hr.bpm);
+  run.zt[zoneOf(hr.bpm, cfg.maxHr)] += dt;
+  if (run.zoneOn && run.zone) { run.zMin = Math.min(run.zMin ?? machine.speed, machine.speed); run.zMax = Math.max(run.zMax ?? machine.speed, machine.speed); }
+}
+// ----- zone hold: slower above the zone, faster below it, in 0.5 km/h steps, with time for the pulse to follow -----
+function zoneControl() {
+  if (!run || run.finished || run.phase !== 'run' || !run.zoneOn || !run.zone || !tm.connected) return;
+  if (machine.speed <= 0.05 || !hr.fresh || run.needRunSpeed) return;
+  const b = zoneBounds(cfg.maxHr), lo = b[run.zone - 1], hi = b[run.zone], bpm = hr.bpm;
+  const dir = bpm > hi ? -1 : bpm < lo ? 1 : 0;
+  if (dir !== run.zDir) { run.zDir = dir; run.zSince = run.time; }
+  if (!dir) return;
+  const danger = bpm >= b[4];   // in Z5: slow down sooner and more
+  const outFor = run.time - run.zSince, since = run.time - run.zAdjAt;
+  if (!(danger ? outFor >= 5 && since >= 10 : outFor >= 15 && since >= 30)) return;
+  if (dir < 0) {
+    if (machine.speed > MIN_ZONE_SPEED + 0.05) setZoneSpeed(Math.max(MIN_ZONE_SPEED, machine.speed - (danger ? 1 : 0.5)), -1);
+    else if (run.mode > 0 && route.hasEle && (run.inclineTarget || 0) > 0) {
+      run.inclineCut += 2; run.zAdjAt = run.time; run.zDown++;
+      showBanner('dn', 'Magas pulzus · emelkedő le', 'A sebesség már a legkisebb, az emelkedő 2 %-kal kevesebb');
+      log('Zónatartás: emelkedő −2 % (pulzus ' + bpm + ')');
+    }
+  } else {
+    if (run.inclineCut > 0) {
+      run.inclineCut = Math.max(0, run.inclineCut - 2); run.zAdjAt = run.time; run.zUp++;
+      showBanner('up', 'Alacsony pulzus · emelkedő vissza', 'Az útvonal emelkedőjéhez közelebb');
+      log('Zónatartás: emelkedő vissza (pulzus ' + bpm + ')');
+    } else if (machine.speed < cfg.cap - 0.05) setZoneSpeed(Math.min(cfg.cap, machine.speed + 0.5), 1);
+  }
+}
+function setZoneSpeed(v, dir) {
+  const from = machine.speed; v = Math.round(v * 10) / 10;
+  tm.setSpeed(v); lastCmdAt = performance.now();
+  run.zAdjAt = run.time; run.zSince = run.time;
+  if (dir < 0) run.zDown++; else run.zUp++;
+  run.zMin = Math.min(run.zMin ?? from, v); run.zMax = Math.max(run.zMax ?? from, v);
+  showBanner(dir < 0 ? 'dn' : 'up', dir < 0 ? 'Magas pulzus · lassítás' : 'Alacsony pulzus · gyorsítás', num(from) + ' → ' + num(v) + ' km/h · fél perc múlva újra ránéz');
+  log('Zónatartás: ' + num(from) + ' → ' + num(v) + ' km/h (pulzus ' + hr.bpm + ')');
+}
+function showBanner(kind, title, sub) { banner = { kind, title, sub, until: performance.now() + 9000 }; renderHr(); }
+$('zStrip').onclick = () => {
+  if (!run || !run.zone) return;
+  run.zoneOn = !run.zoneOn; run.zAdjAt = run.time; run.zSince = run.time; run.zDir = 0;
+  if (!run.zoneOn) run.inclineCut = 0;
+  log('Zónatartás ' + (run.zoneOn ? 'be' : 'szünetel')); renderHr();
+};
+$('btnSkipWarm').onclick = () => endWarm();
 tm.addEventListener('state', e => {
   if (!run || run.finished) return;
   if (e.detail === 'lost' && !run.lostAt) { run.lostAt = performance.now(); run.lostSpeed = machine.speed; log('Kiesés kezdete, utolsó sebesség ' + num(machine.speed) + ' km/h'); }
@@ -586,11 +806,11 @@ tm.addEventListener('state', e => {
 
 // ----- incline following -----
 function inclineControl() {
-  if (!run || run.finished || run.mode === 0 || !run.autoIncline || !tm.connected || !route.hasEle) return;
+  if (!run || run.finished || run.phase === 'warm' || run.mode === 0 || !run.autoIncline || !tm.connected || !route.hasEle) return;
   if (machine.speed <= 0.05) return;
   const now = performance.now();
   const g = gradeAt(route, run.dist + 25, 80);
-  const target = Math.max(0, Math.min(MAX_INCLINE, Math.round(g * run.mode / 100)));
+  const target = Math.max(0, Math.min(MAX_INCLINE, Math.round(g * run.mode / 100) - (run.inclineCut || 0)));
   run.inclineTarget = target;
   if (target !== run.lastInclineSent && now - run.lastInclineAt > 4000) {
     tm.setIncline(target);
@@ -616,8 +836,9 @@ $('inclBox').onclick = () => {
   run.autoIncline = !run.autoIncline; run.lastInclineSent = null; run.lastInclineAt = 0;
   renderIncl(); log('Emelkedő-követés: ' + (run.autoIncline ? 'AUTO' : 'kézi'));
 };
-$('btnSpUp').onclick = e => { e.stopPropagation(); if (machine.speed > 0.05) tm.setSpeed(Math.min(MAX_SPEED, machine.speed + 0.5)); };
-$('btnSpDn').onclick = e => { e.stopPropagation(); if (machine.speed > 1.4) tm.setSpeed(machine.speed - 0.5); };
+const manualSpeed = () => { if (run) { run.zAdjAt = run.time; run.zSince = run.time; } };
+$('btnSpUp').onclick = e => { e.stopPropagation(); if (machine.speed > 0.05) { tm.setSpeed(Math.min(MAX_SPEED, machine.speed + 0.5)); manualSpeed(); } };
+$('btnSpDn').onclick = e => { e.stopPropagation(); if (machine.speed > 1.4) { tm.setSpeed(machine.speed - 0.5); manualSpeed(); } };
 
 // ----- start / pause / finish -----
 $('btnPlay').onclick = () => {
@@ -632,7 +853,7 @@ function holdable(el, ms, fn) {
   el.addEventListener('touchstart', startHold, { passive: true }); el.addEventListener('mousedown', startHold);
   ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev => el.addEventListener(ev, endHold));
 }
-holdable($('btnPlay'), 1500, () => { if (run && run.everMoved) finishRun(false); });
+holdable($('btnPlay'), 1500, () => { if (run && run.everMoved) finishRun(false); else if (run && run.phase === 'warm' && run.started) abandonRun(); });
 $('btnLock').onclick = () => $('lockOverlay').classList.remove('hidden');
 holdable($('lockOverlay'), 1000, () => $('lockOverlay').classList.add('hidden'));
 
@@ -645,12 +866,33 @@ function finishRun(completed) {
   const rec = { id: 'r' + run.startedAt.toString(36) + Math.random().toString(36).slice(2, 6), at: run.startedAt, routeId: run.routeId, routeName: run.routeName,
     dist: Math.round(run.dist), time: Math.round(run.time), climb: Math.round(run.climb), mode: run.mode, completed, total: Math.round(route.total), splits,
     chunks: run.chunks.map(c => [Math.round(c.a), Math.round(c.b), Math.round(c.pace), c.filled ? 1 : 0]), synced: false };
+  if (route.free) { rec.free = true; rec.total = rec.dist; }
+  if (run.hrTime >= 30) { rec.hrAvg = Math.round(run.hrSum / run.hrTime); rec.hrMax = run.hrMax; rec.zt = run.zt.slice(1).map(Math.round); }
+  if (run.zone && (run.zDown || run.zUp || run.zMin !== null)) rec.zh = { z: run.zone, dn: run.zDown, up: run.zUp, lo: run.zMin, hi: run.zMax };
   saveLocalRun(rec);
   store.del('current');
   shownRun = rec;
   syncRuns();
-  log('Futás vége: ' + kmStr(run.dist) + ' km, ' + clock(run.time) + (completed ? ' (célba ért)' : ''));
+  log('Futás vége: ' + kmStr(run.dist) + ' km, ' + clock(run.time) + (completed ? ' (célba ért)' : '') + (rec.hrAvg ? ' · pulzus átlag ' + rec.hrAvg + ', max ' + rec.hrMax : ''));
+  banner = null;
+  startCool();
   showDone(rec);
+}
+// ----- cool-down after the finish: slow speed, flat, then the treadmill stops -----
+function startCool() {
+  if (!cfg.cool || !tm.connected || machine.speed <= 0.05) return;
+  cool = { left: cfg.cool * 60, last: 0, speed: cfg.coolSpeed };
+  tm.setIncline(0); tm.setSpeed(cfg.coolSpeed); lastCmdAt = performance.now();
+  $('dRunText').textContent = 'Levezetés · ' + clock(cool.left) + ' · ' + num(cool.speed) + ' km/h';
+  log('Levezetés ' + cfg.cool + ' perc, ' + num(cfg.coolSpeed) + ' km/h');
+}
+function coolTick(d, now) {
+  if (!cool) { $('dRunText').textContent = 'A futópad még megy.'; return; }
+  if (d.speed <= 0.05) { cool = null; log('Levezetés vége: a gép megállt'); return; }
+  const dt = cool.last ? Math.min((now - cool.last) / 1000, 3) * TIME_SCALE : 0;
+  cool.last = now; cool.left -= dt;
+  $('dRunText').textContent = 'Levezetés · ' + clock(Math.max(0, cool.left)) + ' · ' + num(cool.speed) + ' km/h';
+  if (cool.left <= 0) { cool = null; tm.stop(); toast('Levezetés kész, a gép megáll'); log('Levezetés kész'); }
 }
 
 // ================= DONE =================
@@ -664,12 +906,17 @@ function showDone(rec) {
   show('done');
   const runs = allRuns(), res = routeResult(runs, rec), ev = evaluate(runs);
   const d = new Date(rec.at);
-  $('dWhen').textContent = (rec.completed ? 'Célba értél · ' : 'Futás vége · ') + d.toTimeString().slice(0, 5) + ' · ' + (rec.mode ? rec.mode + ' %' : 'emelkedő nélkül');
+  $('dWhen').textContent = rec.free ? 'Edzés vége · ' + d.toTimeString().slice(0, 5) : (rec.completed ? 'Célba értél · ' : 'Futás vége · ') + d.toTimeString().slice(0, 5) + ' · ' + (rec.mode ? rec.mode + ' %' : 'emelkedő nélkül');
   $('dName').textContent = rec.routeName;
   const pill = $('dBadge');
-  pill.className = 'badge' + (res.kind === 'partial' ? ' grey' : '');
-  pill.innerHTML = res.kind === 'record' ? TROPHY + 'ÚJ PÁLYACSÚCS' : res.kind === 'first' ? FLAG + 'ELSŐ TELJESÍTÉS' : res.kind === 'partial' ? 'FUTÁS VÉGE' : 'CÉLBA ÉRTÉL';
+  pill.className = 'badge' + (res.kind === 'partial' && !rec.free ? ' grey' : '');
+  pill.innerHTML = rec.free ? 'EDZÉS VÉGE' : res.kind === 'record' ? TROPHY + 'ÚJ PÁLYACSÚCS' : res.kind === 'first' ? FLAG + 'ELSŐ TELJESÍTÉS' : res.kind === 'partial' ? 'FUTÁS VÉGE' : 'CÉLBA ÉRTÉL';
   $('dTime').textContent = clock(rec.time);
+  $('doneMapWrap').classList.toggle('hidden', !!rec.free);
+  if (rec.free) {
+    const zt = rec.zt || [], tot = zt.reduce((a, b) => a + b, 0);
+    $('dCompare').innerHTML = rec.zh && tot ? `<b>${Math.round((zt[rec.zh.z - 1] || 0) / tot * 100)} %</b>&nbsp; a Z${rec.zh.z} zónában · útvonal nélkül` : 'Útvonal nélküli futás.';
+  } else
   $('dCompare').innerHTML =
     res.kind === 'record' ? `<b class="neon">${signedClock(res.delta)}</b>&nbsp; az eddigi legjobbadhoz (${clock(res.prevBest)})`
     : res.kind === 'slower' ? `<b>${signedClock(res.delta)}</b>&nbsp; a pályacsúcshoz képest (${clock(res.prevBest)}) · ${res.rank}. legjobb időd`
@@ -700,10 +947,29 @@ function showDone(rec) {
     const avg = rec.time / (rec.dist / 1000), lo = Math.min(...rows.map(r => r.pace)), hi = Math.max(...rows.map(r => r.pace));
     $('dSplits').innerHTML = rows.map(r => `<div class="split${r.pace === lo && sp.length > 1 ? ' fast' : ''}"><span class="l">${r.label}</span><span class="bar"><i style="width:${(45 + 55 * (hi > lo ? (hi - r.pace) / (hi - lo) : 1)).toFixed(0)}%;background:${paceColour(r.pace, avg)}"></i></span><b>${paceStr(r.pace)}</b></div>`).join('');
   }
+  // pulse
+  $('dHrWrap').classList.toggle('hidden', !rec.hrAvg);
+  if (rec.hrAvg) {
+    $('dHrAvg').innerHTML = rec.hrAvg + '<small>bpm</small>';
+    $('dHrMax').innerHTML = rec.hrMax + '<small>bpm</small>';
+    const zt = rec.zt || [], tot = zt.reduce((a, b) => a + b, 0) || 1;
+    const tz = rec.zh ? rec.zh.z : zt.indexOf(Math.max(...zt)) + 1;
+    $('dHrPct').textContent = Math.round((zt[tz - 1] || 0) / tot * 100) + ' %';
+    $('dHrPct').style.color = ZONE_COLOURS[tz];
+    $('dHrPctL').textContent = 'Z' + tz + '-ben töltött idő';
+    $('dZTime').innerHTML = zt.map((x, i) => x > 0 ? `<i style="width:${(x / tot * 100).toFixed(1)}%;background:${ZONE_COLOURS[i + 1]}"></i>` : '').join('');
+    $('dZLeg').innerHTML = zt.map((x, i) => x >= 1 ? `<span><i style="background:${ZONE_COLOURS[i + 1]}"></i>Z${i + 1} ${clock(x)}</span>` : '').join('');
+    $('dZHold').classList.toggle('hidden', !rec.zh);
+    if (rec.zh) {
+      $('dZHoldT').textContent = 'Zónatartás · Z' + rec.zh.z;
+      $('dZHoldS').textContent = rec.zh.dn || rec.zh.up ? rec.zh.dn + '× lassított, ' + rec.zh.up + '× gyorsított' : 'Nem kellett állítania';
+      $('dZHoldR').textContent = rec.zh.lo != null ? (Math.abs(rec.zh.hi - rec.zh.lo) < 0.05 ? num(rec.zh.lo) : num(rec.zh.lo) + '–' + num(rec.zh.hi)) : '–';
+    }
+  }
   updateSync();
   // coloured route on a small map
   setTimeout(() => {
-    if (!window.L) return;
+    if (!window.L || rec.free) return;
     if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, zoomSnap: 0.1, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); addBaseLayer(doneMap); doneLines = L.layerGroup().addTo(doneMap); }
     doneLines.clearLayers(); // the route lines only; the base map stays
     doneMap.invalidateSize();
@@ -714,8 +980,8 @@ function showDone(rec) {
   }, 60);
   keepAwake(false);
 }
-$('btnDone').onclick = () => { run = null; shownRun = null; show('home'); setConnUI(); renderRouteCard(); renderBadgeCard(); };
-$('btnDoneStop').onclick = () => tm.stop();
+$('btnDone').onclick = () => { run = null; shownRun = null; restoreRoute(); show('home'); setConnUI(); renderRouteCard(); renderBadgeCard(); };
+$('btnDoneStop').onclick = () => { cool = null; tm.stop(); };
 $('dNewWrap').onclick = () => openBadges('done');
 
 // ================= BADGES =================
@@ -773,14 +1039,22 @@ $('btnBadgesBack').onclick = closeBadges;
 // ================= LOOP =================
 function render() {
   if (!run) return;
-  $('rKm').textContent = kmStr(Math.min(run.dist, route.total));
+  const warm = run.phase === 'warm';
+  $('rKm').textContent = warm ? clock(Math.max(0, run.warmLeft)) : kmStr(Math.min(run.dist, route.total));
+  $('rTotal').textContent = warm ? 'bemelegítés' : route.free ? 'km' : '/ ' + kmStr(route.total);
+  $('btnSkipWarm').classList.toggle('hidden', !warm);
   $('rTime').textContent = clock(run.time);
   $('rPace').textContent = run.dist > 30 ? paceStr(run.time / (run.dist / 1000)) : '–';
   $('rClimb').textContent = '+' + Math.round(run.climb);
   $('rLeft').textContent = kmStr(Math.max(0, route.total - run.dist)) + ' km';
   const moving = machine.speed > 0.05;
   const play = $('btnPlay');
-  if (!run.everMoved) { play.className = 'round big'; play.textContent = 'Start'; $('rHint').textContent = 'Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.'; }
+  if (warm) {
+    if (!run.started || !moving) { play.className = 'round big'; play.textContent = 'Start'; }
+    else { play.className = 'round'; play.innerHTML = '<span class="holdring"></span><svg width="22" height="26" viewBox="0 0 30 34" aria-hidden="true"><rect x="2" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/><rect x="19" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/></svg>'; }
+    $('rHint').textContent = !run.started ? 'Nyomd meg a Startot: ' + num(run.warmSpeed) + ' km/h-val bemelegítesz, utána indul az útvonal.' : 'Bemelegítés ' + num(run.warmSpeed) + ' km/h-val, utána ' + num(run.runSpeed) + ' km/h-val indul az útvonal.';
+  }
+  else if (!run.everMoved) { play.className = 'round big'; play.textContent = 'Start'; $('rHint').textContent = run.needRunSpeed ? 'Nyomd meg a Startot: ' + num(run.runSpeed) + ' km/h-val indul az útvonal.' : 'Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.'; }
   else {
     play.className = 'round'; play.innerHTML = moving
       ? '<span class="holdring"></span><svg width="22" height="26" viewBox="0 0 30 34" aria-hidden="true"><rect x="2" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/><rect x="19" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/></svg>'
@@ -789,12 +1063,32 @@ function render() {
   }
   renderIncl();
   // climb chip
-  const nc = nextClimb(route, run.dist);
+  const nc = route.free ? null : nextClimb(route, run.dist);
   const chip = $('chipClimb');
   if (nc && nc.startIn < 1500) {
     chip.classList.remove('hidden');
     chip.innerHTML = nc.inside ? `Emelkedőn · még <b>+${Math.max(1, Math.round(nc.rise))} m</b>` : `Emelkedő <b>${Math.round(nc.startIn / 10) * 10} m</b> múlva · +${Math.round(nc.rise)} m`;
   } else chip.classList.add('hidden');
+  renderHr();
+  if (route.free) {
+    $('fLabel').textContent = warm ? 'Bemelegítés' : 'Edzésidő';
+    $('fTime').textContent = warm ? clock(Math.max(0, run.warmLeft)) : clock(run.time);
+    const inZ = run.zone ? run.zt[run.zone] : 0;
+    $('fSub').textContent = warm ? 'utána ' + num(run.runSpeed) + ' km/h' + (run.zone ? ', majd zónatartás' : '')
+      : run.zone && run.hrTime > 0 ? 'Z' + run.zone + '-ben ' + clock(inZ) + ' · ' + Math.round(inZ / run.hrTime * 100) + ' %' : run.everMoved ? kmStr(run.dist) + ' km' : '';
+    return;
+  }
+  // record ghost
+  const showGhost = ghost && !warm && run.everMoved && run.dist > 30;
+  $('chipGhost').classList.toggle('hidden', !showGhost);
+  if (showGhost) {
+    const delta = run.time - ghostTimeAt(run.dist), el = $('rGhost');
+    el.textContent = signedClock(Math.round(delta)); el.className = delta <= 0 ? 'ahead' : 'behind';
+  }
+  if (ghostMarker) {
+    ghostMarker.setOpacity(showGhost ? 1 : 0);
+    if (showGhost) { const g = posAt(route, Math.min(route.total, ghostDistAt(run.time))); ghostMarker.setLatLng([g.lat, g.lon]); }
+  }
   // map position
   if (meMarker) {
     const p = posAt(route, run.dist);
@@ -807,10 +1101,55 @@ function render() {
   }
   updateProfile();
 }
+// pulse on the run screen: the stat, the zone strip, the speed tag and the banner over the map
+function renderHr() {
+  if (!run) return;
+  const st = hr.state, has = st !== 'idle' || run.hrTime > 0, fresh = hr.fresh, b = zoneBounds(cfg.maxHr);
+  const z = fresh ? zoneOf(hr.bpm, cfg.maxHr) : 0;
+  $('rHrStat').classList.toggle('hidden', !has);
+  $('rStats').classList.toggle('hr', has);
+  $('rHr').textContent = fresh ? hr.bpm : '–';
+  $('rHr').style.color = z ? ZONE_COLOURS[z] : '';
+  $('rHrL').textContent = z ? 'Pulzus · Z' + z : 'Pulzus';
+  const strip = !!run.zone && st !== 'idle';
+  $('zStrip').classList.toggle('hidden', !strip);
+  let tag = '', boxCls = '';
+  const now = performance.now();
+  if (banner && now > banner.until) banner = null;
+  if (strip) {
+    const lo = b[run.zone - 1], hi = b[run.zone];
+    $('zRange').textContent = 'Z' + run.zone + ' · ' + lo + '–' + hi + ' bpm';
+    [...$('zBar').querySelectorAll('i')].forEach((el, i) => { el.style.background = ZONE_COLOURS[i + 1]; el.classList.toggle('t', i + 1 === run.zone); });
+    [...$('zLab').querySelectorAll('span')].forEach((el, i) => { el.classList.toggle('t', i + 1 === run.zone); el.style.color = i + 1 === run.zone ? ZONE_COLOURS[run.zone] : ''; });
+    const mk = $('zMark');
+    mk.classList.toggle('hidden', !fresh);
+    if (fresh) {
+      const zz = Math.max(1, z), f = hr.bpm < b[0] ? 0 : Math.min(1, (hr.bpm - b[zz - 1]) / (b[zz] - b[zz - 1]));
+      mk.style.left = (((zz - 1) + f) / 5 * 100).toFixed(1) + '%';
+    }
+    const out = run.zDir && run.phase === 'run' && fresh ? Math.round(run.time - run.zSince) : 0;
+    $('zState').innerHTML = !run.zoneOn ? '<span class="tag off">SZÜNETEL</span>'
+      : !fresh ? '<span class="ztxt">nincs pulzusjel</span>'
+      : run.phase === 'warm' ? '<span class="ztxt">a bemelegítés után indul</span>'
+      : hr.bpm > hi ? `<span class="ztxt hi">${out} mp a zóna fölött</span>` : hr.bpm < lo ? `<span class="ztxt lo">${out} mp a zóna alatt</span>` : '<span class="tag auto">BE</span>';
+    if (run.zoneOn && run.phase === 'run') {
+      if (banner && banner.kind !== 'warn') { tag = banner.kind === 'dn' ? 'LASSÍT' : 'GYORSÍT'; boxCls = banner.kind; }
+      else tag = 'Z' + run.zone;
+    }
+  }
+  const t = $('rSpTag');
+  t.classList.toggle('hidden', !tag); t.textContent = tag; t.className = 'sptag ' + (boxCls || 'z') + (tag ? '' : ' hidden');
+  $('spBox').classList.toggle('dn', boxCls === 'dn'); $('spBox').classList.toggle('up', boxCls === 'up');
+  let ban = banner;
+  if (!ban && strip && run.zoneOn && run.phase === 'run' && run.everMoved && !fresh) ban = { kind: 'warn', title: 'Nincs pulzusjel', sub: st === 'lost' ? 'A pánt kiesett · a sebesség marad, amíg vissza nem jön' : 'Nincs bőrkontaktus · nedvesítsd meg a pántot' };
+  $('hrBan').classList.toggle('hidden', !ban);
+  $('mapWrap').classList.toggle('ban', !!ban);
+  if (ban) { $('hrBan').className = 'hrban ' + ban.kind; $('hrBanT').textContent = ban.title; $('hrBanS').textContent = ban.sub; }
+}
 setInterval(() => {
   if (run && !run.finished) {
-    inclineControl(); render();
-    if (Date.now() - lastSaved > 5000) { lastSaved = Date.now(); store.set('current', { run: { ...run, lastTick: 0 }, routeSrc, savedAt: Date.now() }); }
+    inclineControl(); zoneControl(); render();
+    if (Date.now() - lastSaved > 5000) { lastSaved = Date.now(); store.set('current', { run: { ...run, lastTick: 0 }, routeSrc: route && route.free ? { type: 'free' } : routeSrc, savedAt: Date.now() }); }
   }
 }, 1000);
 
@@ -846,6 +1185,13 @@ function checkResume() {
   const cur = store.get('current', null);
   // nothing to resume if the belt never moved (the run screen was only opened)
   if (!cur || !cur.run || !cur.run.everMoved || !cur.routeSrc || cur.routeSrc.type === 'builtin' || Date.now() - cur.savedAt > 6 * 3600 * 1000) { store.del('current'); return; }
+  if (cur.routeSrc.type === 'free') {
+    $('resumeCard').classList.remove('hidden');
+    $('resumeText').textContent = 'Szabad futás · ' + kmStr(cur.run.dist) + ' km · ' + clock(cur.run.time);
+    $('btnResume').onclick = () => { if (!tm.connected) { toast('Előbb csatlakozz a futópadhoz'); return; } $('resumeCard').classList.add('hidden'); startFreeRun(cur.run); };
+    $('btnDiscard').onclick = () => { store.del('current'); $('resumeCard').classList.add('hidden'); };
+    return;
+  }
   $('resumeCard').classList.remove('hidden');
   $('resumeText').textContent = cur.run.routeName + ' · ' + kmStr(cur.run.dist) + ' km · ' + clock(cur.run.time);
   $('btnResume').onclick = async () => {
@@ -866,8 +1212,10 @@ const DEMO_GPX = DEMO && /^[\w\-/]+\.gpx$/.test(params.get('gpx') || '') ? param
   if (!ok) { route = null; routeSrc = null; store.del('routeSrc'); renderRouteCard(); setConnUI(); }
 }).then(checkResume);
 setConnUI();
+renderSettings();
+setHrUI();
 renderBadgeCard();
 if (cloud.linked) { refreshLibrary(); syncRuns(); }
 window.addEventListener('online', () => syncRuns());
 setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); }, 120000);
-if (DEMO) window.__runaway = { tm, cloud, get run() { return run; }, get route() { return route; }, get lib() { return lib; }, store };
+if (DEMO) window.__runaway = { tm, hr, cloud, get cfg() { return cfg; }, get run() { return run; }, get route() { return route; }, get lib() { return lib; }, store };

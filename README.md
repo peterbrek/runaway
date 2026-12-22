@@ -13,11 +13,21 @@ Kipróbálás futópad nélkül: https://peterbrek.github.io/runaway/?demo (szim
 3. Emelkedő-követés: Ki / 50 % / 100 %.
 4. **Indulás**, majd a Start gomb elindítja a futópadot. A szünet a gépet is megállítja; befejezéshez tartsd lenyomva.
 
-**Célba értél képernyő:** az idő, és hogy pályacsúcs lett-e (az eddigi legjobbadhoz képest, ugyanazon az emelkedő-beállításon), első teljesítés vagy hányadik legjobb időd. Alatta táv, tempó, szint, legjobb km, a tempó szerint színezett útvonal, az új jelvények, az új egyéni csúcsok és a kilométerenkénti részidők.
+**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A kezdőképernyőn a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
+
+**Zónatartás** (Ki / Z2 / Z3 / Z4): ha a pulzus kb. 15 másodpercig a zóna fölött van, az app 0,5 km/h-val lassít, ha alatta, gyorsít; két változtatás között fél percet vár. Z5-ben gyorsabban és 1 km/h-val lassít. 5 km/h alá nem lassít, a sebességplafon fölé nem gyorsít; ha 5 km/h-n is magas a pulzus, az emelkedőt veszi vissza 2 %-kal. A zónák a max. pulzusból számolódnak (Z1 50–60 %, Z2 60–70 %, Z3 70–80 %, Z4 80–90 %, Z5 90–100 %). Ha kézzel állítasz sebességet (a gépen vagy a +/− gombbal), onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
+
+**Bemelegítés és levezetés:** a bemelegítés (3/5/10 perc, beállított sebességgel) az útvonal előtt megy, utána az app a beállított sebességre vált és indul az útvonal. A levezetés (3/5 perc) a cél után lassú sebességgel, emelkedő nélkül megy, aztán megállítja a gépet. Egyik sem számít bele az útvonal idejébe.
+
+**Szabad zónafutás:** útvonal nélkül. Bemelegítés, utána a választott zónában tart, amíg a **Végeztem** gombbal jelzed, hogy kész vagy; ezután levezetés, és megáll a gép. A naplóban „Szabad futás” néven szerepel.
+
+**Csúcs-szellem:** ha az útvonalon (ugyanazon az emelkedő-beállításon) van már célba ért futásod, a térkép bal felső sarka mutatja, hány másodperccel jársz a legjobb időd előtt (zöld) vagy mögött (narancs), és egy zöld karika jelzi a térképen, hol tartana a csúcsfutásod.
+
+**Célba értél képernyő:** az idő, és hogy pályacsúcs lett-e (az eddigi legjobbadhoz képest, ugyanazon az emelkedő-beállításon), első teljesítés vagy hányadik legjobb időd. Alatta táv, tempó, szint, legjobb km, a tempó szerint színezett útvonal, pulzus (átlag, max, idő zónánként, hányszor állított a zónatartás), az új jelvények, az új egyéni csúcsok és a kilométerenkénti részidők.
 
 **Jelvények** (a kezdőképernyő alján): 25 jelvény négy csoportban. **Táv** (összesen 10–2 500 km), **Szint** (250–5 000 m és az Everest, a gép emelkedője szerint megmászott méter), **Útvonalak** (első útvonal, pályacsúcs, 5 pályacsúcs, 10 km-es útvonal végig, 5 és 10 különböző útvonal), **Csúcsok és sorozatok** (5 km, 10 km és félmaraton egyben, 3 és 8 hét egymás után legalább egy futással, 12 futás egy hónapban). Itt vannak az egyéni csúcsok (leggyorsabb 1, 5 és 10 km, leghosszabb futás, legtöbb szint) és az útvonal-csúcsok is. Mindent a futásnaplóból számol, külön nem tárol semmit.
 
-Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/badges.js` (jelvények, egyéni és útvonal-csúcsok), `js/app.js` (képernyők, térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `vendor/leaflet/`, `vendor/maplibre/`.
+Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/hr.js` (Bluetooth-os pulzuspánt, zónák), `js/route.js` (GPX beolvasás, 10 m-es mintavétel, meredekség), `js/cloud.js` (kapcsolat a Google-táblázattal), `js/badges.js` (jelvények, egyéni és útvonal-csúcsok), `js/app.js` (képernyők, térkép, emelkedő-vezérlés, útvonalválasztó), `apps-script/Code.gs` (a táblázat szkriptje), `vendor/leaflet/`, `vendor/maplibre/`.
 
 Térkép: vektoros OpenStreetMap-csempék a tiles.versatiles.org-ról (nem kell hozzá kulcs), MapLibre rajzolja, ezért retina kijelzőn is éles. A stílus a `terkep-stilus/sotet.json` (sötét, fekete-fehér, magyar nevek), a `tools/terkep-stilus.mjs` generálja. Ha a telefon nem tud WebGL-t, vagy a stílus nem töltődik be, az app az OpenStreetMap saját képcsempéire vált (próbához: `?raster`).
 
@@ -71,14 +81,19 @@ A fejlécek szövegét ne írd át, mert a szkript ezek alapján olvas. Az oszlo
 | Útvonal, Útvonal ID | Az útvonal neve; az azonosító rejtett. |
 | Emelkedő | Ki, 50 % vagy 100 %. A csúcsok csak azonos beállításon belül számítanak. |
 | Táv (km), Idő, Tempó (/km), Szint (m) | A futás adatai. A szint a gép emelkedője szerint megmászott méter. |
-| Célba ért | igen, ha végigfutottad az útvonalat. |
+| Célba ért | igen, ha végigfutottad az útvonalat; szabad futás, ha útvonal nélkül futottál. |
 | Útvonal hossza (km) | A teljes útvonal. |
 | Részidők (mp/km) | Kilométerenkénti idők másodpercben. |
+| Átlagpulzus, Max pulzus | Pulzuspánttal futva. |
+| Pulzuszónák (mp) | Z1–Z5-ben töltött másodpercek. |
+| Zónatartás | Melyik zónában tartott, és hányszor lassított, gyorsított. |
 | Idő (mp), Tempócsíkok | Rejtett: pontos idő és 50 méterenkénti tempó a térkép színezéséhez. |
 
 **Útvonalak** (a szkript tölti ki a mappa GPX-eiből): ID, Név, Fájl, Táv (km), Szint (m), Magasság, Forrás (pl. Strava), Módosítva, Feltöltve, és rejtve az alakzat és a magasságprofil a kártyákhoz.
 
 ### Ha később új `Code.gs`-t kapsz
+
+A pulzusadatokhoz a 2-es verziójú `Code.gs` kell. A régi szkripttel is megy minden, csak a pulzus nem kerül a táblázatba (a telefonon megmarad).
 
 Csere az Apps Scriptben, mentés, majd **Telepítés › Telepítések kezelése**, a ceruza ikon, a verziónál **Új verzió**, és **Telepítés**. Így a cím és a link nem változik.
 
