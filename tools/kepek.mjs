@@ -16,7 +16,7 @@ await pg.click('#btnGo'); await pg.waitForTimeout(600);
 await pg.click('#btnPlay');
 await pg.waitForTimeout(2000);
 // finish the run fast and look at the finish screen's map
-await pg.click('#btnPlay'); for (let i = 0; i < 30; i++) await pg.click('#btnSpUp');
+for (let i = 0; i < 30; i++) await pg.click('#btnSpUp');
 for (let i = 0; i < 600 && await pg.isHidden('#done'); i++) await pg.waitForTimeout(250);
 await pg.waitForTimeout(5000);
 await pg.screenshot({ path: 'shots/vege.png' });
