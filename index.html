@@ -325,10 +325,12 @@
     <div class="row"><h2>Zónatartás</h2>
       <div class="seg" id="zoneSeg"><button data-z="0">Ki</button><button data-z="2">Z2</button><button data-z="3">Z3</button><button data-z="4">Z4</button></div>
     </div>
+    <div class="optrow" id="zoneByRow"><span>Mivel</span><div class="seg sm" id="zoneBySeg"><button data-by="speed">Sebesség</button><button data-by="incline">Emelkedő</button><button data-by="both">Mindkettő</button></div></div>
     <div class="note" id="zoneNote" style="margin-top:8px"></div>
     <div class="zlist" id="zoneList"></div>
     <div class="stepper"><span>Max. pulzus</span><span><button class="mini" id="maxDn" aria-label="Kisebb max. pulzus">−</button><span class="val"><b id="maxVal">177</b></span><button class="mini" id="maxUp" aria-label="Nagyobb max. pulzus">+</button></span></div>
     <div class="stepper" id="capRow"><span>Sebességplafon</span><span><button class="mini" id="capDn" aria-label="Kisebb sebességplafon">−</button><span class="val"><b id="capVal">11,0</b><small>km/h</small></span><button class="mini" id="capUp" aria-label="Nagyobb sebességplafon">+</button></span></div>
+    <div class="stepper" id="inclCapRow"><span>Emelkedőplafon</span><span><button class="mini" id="inclCapDn" aria-label="Kisebb emelkedőplafon">−</button><span class="val"><b id="inclCapVal">8</b><small>%</small></span><button class="mini" id="inclCapUp" aria-label="Nagyobb emelkedőplafon">+</button></span></div>
     <div class="muted small" id="zoneFoot" style="margin-top:10px;line-height:1.4"></div>
   </div>
 
@@ -419,7 +421,7 @@
       <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" id="btnSpUp" aria-label="Gyorsabb">+</button><button class="mini" id="btnSpDn" aria-label="Lassabb">−</button></div>
     </div>
     <div class="box" id="inclBox">
-      <div><div class="l">Emelkedő <span id="rMode"></span></div><div><span class="v" id="rIncl">0</span><span class="u">%</span></div></div>
+      <div><div class="l">Emelkedő <span id="rMode"></span><span class="sptag hidden" id="rInTag"></span></div><div><span class="v" id="rIncl">0</span><span class="u">%</span></div></div>
       <span class="tag auto" id="rAuto">AUTO</span>
     </div>
   </div>
@@ -466,7 +468,7 @@
       </div>
       <div class="ztime" id="dZTime"></div>
       <div class="zleg" id="dZLeg"></div>
-      <div class="zhold hidden" id="dZHold"><div><div style="font-size:14px;font-weight:600" id="dZHoldT"></div><div class="muted small" style="margin-top:2px" id="dZHoldS"></div></div><div class="r"><b class="big" id="dZHoldR"></b><div class="muted small" style="margin-top:2px">km/h között</div></div></div>
+      <div class="zhold hidden" id="dZHold"><div><div style="font-size:14px;font-weight:600" id="dZHoldT"></div><div class="muted small" style="margin-top:2px" id="dZHoldS"></div></div><div class="r"><b class="big" id="dZHoldR"></b><div class="muted small" style="margin-top:2px" id="dZHoldU">km/h között</div></div></div>
     </div>
   </div>
   <div id="dNewWrap" class="hidden"><div class="sec-title row"><span id="dNewTitle">Új jelvény</span><span class="muted small">Jelvények ›</span></div><div class="newbadges" id="dNew"></div></div>
