@@ -654,7 +654,7 @@ function finishRun(completed) {
 }
 
 // ================= DONE =================
-let doneMap = null;
+let doneMap = null, doneLines = null;
 const TROPHY = '<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2 h10 v3 a5 5 0 0 1 -10 0 Z M9 10 v4 M5.5 16 h7" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FLAG = '<svg width="14" height="16" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 17 V2 M3 2.5 h9 l-2 3 l2 3 h-9" fill="none" stroke="#0B0B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const modeTxt = m => m ? m + ' %-os emelkedővel' : 'emelkedő nélkül';
@@ -704,12 +704,12 @@ function showDone(rec) {
   // coloured route on a small map
   setTimeout(() => {
     if (!window.L) return;
-    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); addBaseLayer(doneMap); }
-    doneMap.eachLayer(l => { if (!(l instanceof L.TileLayer)) l.remove(); });
+    if (!doneMap) { doneMap = L.map('doneMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false }); addBaseLayer(doneMap); doneLines = L.layerGroup().addTo(doneMap); }
+    doneLines.clearLayers(); // the route lines only; the base map stays
     doneMap.invalidateSize();
-    const all = L.polyline(route.samples.map(p => [p.lat, p.lon]), { color: '#fff', opacity: .3, weight: 5 }).addTo(doneMap);
+    const all = L.polyline(route.samples.map(p => [p.lat, p.lon]), { color: '#fff', opacity: .3, weight: 5 }).addTo(doneLines);
     const avg = rec.time / (rec.dist / 1000);
-    for (const c of run.chunks) L.polyline(segmentLatLngs(c.a, c.b), { color: c.filled ? '#BDBDBD' : paceColour(c.pace, avg), weight: 6, lineCap: 'round' }).addTo(doneMap);
+    for (const c of run.chunks) L.polyline(segmentLatLngs(c.a, c.b), { color: c.filled ? '#BDBDBD' : paceColour(c.pace, avg), weight: 6, lineCap: 'round' }).addTo(doneLines);
     doneMap.fitBounds(all.getBounds(), { padding: [20, 20] });
   }, 60);
   keepAwake(false);
