@@ -247,6 +247,7 @@
   #demoSheet h2 { margin: 0; font-size: 17px; }
   .demofab { position: fixed; z-index: 2500; right: 12px; bottom: calc(var(--sab) + 170px); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #2B2B2B; color: var(--neon); font-size: 12px; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
   .democard { border: 1px dashed #3A3A3A; }
+  body:not(.running) .demofab { display: none; }   /* on the run screen only; the home screen has the demo card */
   #logSheet pre { flex: 1; overflow: auto; background: #0b0b0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; color: #cfcfcf; -webkit-user-select: text; user-select: text; }
 
   .leaflet-container { background: #101511; font-family: Inter, sans-serif; }
