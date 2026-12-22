@@ -1078,8 +1078,9 @@ $('btnBadgesBack').onclick = closeBadges;
 function render() {
   if (!run) return;
   const warm = run.phase === 'warm';
-  $('rKm').textContent = warm ? clock(Math.max(0, run.warmLeft)) : kmStr(Math.min(run.dist, route.total));
-  $('rTotal').textContent = warm ? 'bemelegítés' : route.free ? 'km' : '/ ' + kmStr(route.total);
+  // a run without a route shows the warm-up countdown in its own panel; the big number stays the distance
+  $('rKm').textContent = warm && !route.free ? clock(Math.max(0, run.warmLeft)) : kmStr(Math.min(run.dist, route.total));
+  $('rTotal').textContent = warm && !route.free ? 'bemelegítés' : route.free ? 'km' : '/ ' + kmStr(route.total);
   $('btnSkipWarm').classList.toggle('hidden', !warm);
   $('rTime').textContent = clock(run.time);
   $('rPace').textContent = run.dist > 30 ? paceStr(run.time / (run.dist / 1000)) : '–';
@@ -1090,9 +1091,10 @@ function render() {
   if (warm) {
     if (!run.started || !moving) { play.className = 'round big'; play.textContent = 'Start'; }
     else { play.className = 'round'; play.innerHTML = '<span class="holdring"></span><svg width="22" height="26" viewBox="0 0 30 34" aria-hidden="true"><rect x="2" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/><rect x="19" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/></svg>'; }
-    $('rHint').textContent = !run.started ? 'Nyomd meg a Startot: ' + num(run.warmSpeed) + ' km/h-val bemelegítesz, utána indul az útvonal.' : 'Bemelegítés ' + num(run.warmSpeed) + ' km/h-val, utána ' + num(run.runSpeed) + ' km/h-val indul az útvonal.';
+    const next = route.free ? 'az edzés' : 'az útvonal';
+    $('rHint').textContent = !run.started ? 'Nyomd meg a Startot: ' + num(run.warmSpeed) + ' km/h-val bemelegítesz, utána indul ' + next + '.' : 'Bemelegítés ' + num(run.warmSpeed) + ' km/h-val, utána ' + num(run.runSpeed) + ' km/h-val indul ' + next + '.';
   }
-  else if (!run.everMoved) { play.className = 'round big'; play.textContent = 'Start'; $('rHint').textContent = run.needRunSpeed ? 'Nyomd meg a Startot: ' + num(run.runSpeed) + ' km/h-val indul az útvonal.' : 'Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.'; }
+  else if (!run.everMoved) { play.className = 'round big'; play.textContent = 'Start'; $('rHint').textContent = run.needRunSpeed ? 'Nyomd meg a Startot: ' + num(run.runSpeed) + ' km/h-val indul ' + (route.free ? 'az edzés.' : 'az útvonal.') : 'Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.'; }
   else {
     play.className = 'round'; play.innerHTML = moving
       ? '<span class="holdring"></span><svg width="22" height="26" viewBox="0 0 30 34" aria-hidden="true"><rect x="2" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/><rect x="19" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/></svg>'
