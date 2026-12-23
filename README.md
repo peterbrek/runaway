@@ -15,8 +15,10 @@ Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **h
 Utána lépésről lépésre:
 
 1. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
-2. **Zónatartás:** Igen vagy Nem. Igennél itt csatlakozol a pulzusmérőhöz (az egyszer már használt pántodhoz magától csatlakozik), és itt állítod, melyik zónában (Z2/Z3/Z4) és mivel tartson (sebesség / emelkedő / mindkettő), a max. pulzust és a plafont. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választott zónát megjegyzi.
-3. **Bemelegítés:** hossza és sebessége, a futósebesség, a levezetés. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
+2. **Zónatartás:** Igen vagy Nem. Igennél az app magától csatlakozik a pulzusmérőhöz (az egyszer már használt pántodhoz koppintás nélkül), és választasz: **Könnyű**, **Közepes** vagy **Erős**. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választottat megjegyzi.
+3. **Bemelegítés:** legyen-e bemelegítés, és legyen-e levezetés a végén. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
+
+**Beállítások** (fogaskerék fent, vagy a lépések alján): mivel tartsa a zónát (sebesség / emelkedő / mindkettő), sebesség- és emelkedőplafon, max. pulzus, a bemelegítés hossza és sebessége, a sebesség utána, a levezetés hossza és sebessége. Ezeket egyszer állítod be.
 
 Futás után az app a „Mit futsz?” lépésre áll vissza.
 

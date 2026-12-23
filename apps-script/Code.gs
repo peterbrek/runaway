@@ -271,7 +271,7 @@ function futasMentes_(f) {
     s[F['Célba ért']] = f.free ? 'szabad futás' : f.completed ? 'igen' : 'nem';
     if (Number(f.hrAvg) > 0) { s[F['Átlagpulzus']] = Math.round(Number(f.hrAvg)); s[F['Max pulzus']] = Math.round(Number(f.hrMax) || 0); }
     if (Array.isArray(f.zt)) s[F['Pulzuszónák (mp)']] = f.zt.slice(0, 5).map(function (x) { return Math.round(Number(x) || 0); }).join(', ');
-    if (f.zh && typeof f.zh === 'object') s[F['Zónatartás']] = 'Z' + (Number(f.zh.z) || 0) + ' · ' + ({ speed: 'sebességgel', incline: 'emelkedővel', both: 'sebességgel és emelkedővel' }[f.zh.by] || 'sebességgel') + ' · ' + (Number(f.zh.dn) || 0) + '× könnyített, ' + (Number(f.zh.up) || 0) + '× nehezített';
+    if (f.zh && typeof f.zh === 'object') s[F['Zónatartás']] = ([, 'nagyon könnyű', 'könnyű', 'közepes', 'erős', 'maximális'][Number(f.zh.z)] || '?') + ' zóna · ' + ({ speed: 'sebességgel', incline: 'emelkedővel', both: 'sebességgel és emelkedővel' }[f.zh.by] || 'sebességgel') + ' · ' + (Number(f.zh.dn) || 0) + '× könnyített, ' + (Number(f.zh.up) || 0) + '× nehezített';
     s[F['Útvonal hossza (km)']] = Math.round((Number(f.total) || 0) / 10) / 100;
     s[F['Részidők (mp/km)']] = Array.isArray(f.splits) ? f.splits.map(function (x) { return Math.round(Number(x) || 0); }).join(', ') : '';
     s[F['Tempócsíkok']] = Array.isArray(f.chunks) ? JSON.stringify(f.chunks).slice(0, 45000) : '';

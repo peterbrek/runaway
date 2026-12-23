@@ -8,7 +8,7 @@ const errText = e => (e && e.message) || String(e);
 
 // Heart-rate zones as % of max heart rate: Z1 50–60, Z2 60–70, Z3 70–80, Z4 80–90, Z5 90–100.
 export const ZONE_COLOURS = [null, '#8A8A8A', '#4DA3FF', '#3DDC84', '#FF9F43', '#FF5A4E'];
-export const ZONE_NAMES = [null, 'Bemelegítés', 'Könnyű, alap', 'Közepes', 'Erős', 'Maximális'];
+export const ZONE_NAMES = [null, 'Nagyon könnyű', 'Könnyű', 'Közepes', 'Erős', 'Maximális'];
 export function zoneBounds(max) { return [0.5, 0.6, 0.7, 0.8, 0.9, 1].map(f => Math.round(f * max)); }   // b[z-1]..b[z] is zone z
 export function zoneOf(bpm, max) {
   const b = zoneBounds(max);
@@ -126,7 +126,7 @@ export class DemoHeartRate extends HeartRate {
   async use(device) { this.device = device; this.manual = false; this.store.set('hrName', device.name || ''); return this.connect(); }
   async connect() {
     this.setState('connecting');
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 1500));
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 1000);
     this.battery = 80;
