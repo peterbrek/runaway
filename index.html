@@ -258,6 +258,10 @@
   .warnbox { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #2A1508; border: 1px solid var(--warn); color: #F2C7A8; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
   /* ---------- log sheet ---------- */
+  #tableSheet { position: fixed; inset: 0; z-index: 3000; background: #000; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); overflow-y: auto; }
+  .saveline { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #121212; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: #BDBDBD; line-height: 1.4; }
+  .saveline:empty { display: none; }
+  .saveline button { padding: 8px 12px; font-size: 13px; flex-shrink: 0; }
   #logSheet { position: fixed; inset: 0; z-index: 3000; background: #000; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); display: flex; flex-direction: column; }
   #demoSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; background: #141414; border-radius: 22px 22px 0 0; padding: 18px 18px calc(var(--sab) + 18px); box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
   #demoSheet h2 { margin: 0; font-size: 17px; }
@@ -290,37 +294,19 @@
   <div class="wdots" id="wDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <div class="wstep" id="w1">
-  <h1>Csatlakozás</h1>
-  <div class="wsub">Kapcsold be a futópadot, tedd fel a pulzusmérőt nedves érintkezőkkel, és csatlakozz mindkettőhöz.</div>
+  <h1>Futópad</h1>
+  <div class="wsub">Kapcsold be a futópadot, és csatlakozz hozzá.</div>
   <div class="card democard hidden" id="demoCard">
     <div class="row"><h2>Demó · szimulált futópad és pulzusmérő</h2></div>
-    <div class="note" style="margin-top:6px">Futópad és pánt nélkül próbálhatod ki: csatlakozz a PAFERS_DEMO futópadhoz és a Polar H7 DEMO pulzusmérőhöz. A demó futásai csak itt maradnak meg.</div>
+    <div class="note" style="margin-top:6px">Futópad és pánt nélkül próbálhatod ki: itt a PAFERS_DEMO futópadhoz csatlakozz, a Polar H7 DEMO pulzusmérő a Zónatartás lépésnél jön. A demó futásai nem kerülnek a táblázatba.</div>
     <div class="row" style="margin-top:10px"><span class="muted small" id="demoState"></span><button class="smallbtn" id="btnDemo">Demó beállítások</button></div>
   </div>
 
-  <div class="card hidden" id="resumeCard">
-    <h2>Félbehagyott futás</h2>
-    <div class="note" id="resumeText" style="margin-top:6px"></div>
-    <div class="btns"><button class="primary" id="btnResume">Folytatás</button><button id="btnDiscard">Elvetés</button></div>
-  </div>
-
   <div class="card">
-    <h2>Futópad</h2>
-    <div class="note hidden" id="tmText" style="margin-top:6px"></div>
+    <div class="note hidden" id="tmText" style="margin-bottom:2px"></div>
     <div class="btns" id="tmBtns">
       <button class="primary wide" id="btnConnect">Csatlakozás a futópadhoz</button>
     </div>
-  </div>
-
-  <div class="card" id="hrCard">
-    <div class="row"><h2>Pulzusmérő</h2><span id="hrTopBtn"></span></div>
-    <div class="hrrow hidden" id="hrRow">
-      <span class="hricon"><svg class="heart" width="20" height="18" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg></span>
-      <div style="min-width:0"><div class="nm" id="hrName">Polar H7</div><div class="muted small" id="hrSub">kapcsolódva</div></div>
-      <div class="bpm"><b id="hrBpm">–</b><span class="muted small">bpm</span></div>
-    </div>
-    <div class="note hidden" id="hrText" style="margin-top:6px"></div>
-    <div class="btns" id="hrBtns"></div>
   </div>
 
   <button class="primary wide go" id="w1Next" disabled>Tovább</button>
@@ -330,7 +316,7 @@
   <div class="wstep hidden" id="w2">
   <button class="back" id="w2Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Vissza</button>
   <h1>Mit futsz?</h1>
-  <button class="opt" id="optFree"><span class="opt-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="opt-t"><b>Szabad futás</b><span>Útvonal nélkül, ameddig akarod. Közben nézheted a sorozatot.</span></span></button>
+  <button class="opt" id="optFree"><span class="opt-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1l.75 -1.5"/><path d="M15 21v-4l-4 -3l1 -6"/><path d="M7 12v-3l5 -1l3 3l3 1"/></svg></span><span class="opt-t"><b>Szabad futás</b><span>Útvonal nélkül, ameddig akarod. Közben nézheted a sorozatot.</span></span></button>
   <button class="opt" id="optRoute" disabled><span class="opt-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19c3-6 6 2 9-4s4-7 7-9"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="6" r="1.6"/></svg></span><span class="opt-t"><b>Útvonal futása <em class="soon">hamarosan</em></b><span>Egy megosztott útvonalon, térképpel és emelkedőkkel.</span></span></button>
   <div class="card" id="badgeCard" style="cursor:pointer">
     <div class="row"><h2>Jelvények</h2><span class="small muted" id="hBadgeCount"></span></div>
@@ -345,7 +331,17 @@
   <h1>Zónatartás</h1>
   <div class="wsub">Tartson zónában az app a pulzusod alapján?</div>
   <div class="seg big" id="zoneYN"><button data-yn="1">Igen</button><button data-yn="0">Nem</button></div>
-  <div class="card hidden" id="zoneNoHr"><div class="note">A zónatartáshoz csatlakoztatott pulzusmérő kell.</div><button class="wide" id="zoneToHr" style="margin-top:10px">Vissza a csatlakozáshoz</button></div>
+  <div class="card hidden" id="hrCard">
+    <div class="row"><h2>Pulzusmérő</h2><span id="hrTopBtn"></span></div>
+    <div class="hrrow hidden" id="hrRow">
+      <span class="hricon"><svg class="heart" width="20" height="18" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg></span>
+      <div style="min-width:0"><div class="nm" id="hrName">Polar H7</div><div class="muted small" id="hrSub">kapcsolódva</div></div>
+      <div class="bpm"><b id="hrBpm">–</b><span class="muted small">bpm</span></div>
+    </div>
+    <div class="note hidden" id="hrText" style="margin-top:6px"></div>
+    <div class="btns" id="hrBtns"></div>
+  </div>
+
   <div class="card" id="zoneCard">
     <div class="row"><h2>Melyik zóna?</h2>
       <div class="seg" id="zoneSeg"><button data-z="2">Z2</button><button data-z="3">Z3</button><button data-z="4">Z4</button></div>
@@ -360,6 +356,7 @@
   </div>
 
   <button class="primary wide go" id="w3Next">Tovább</button>
+  <div class="muted small whint" id="w3Hint"></div>
   </div>
 
   <div class="wstep hidden" id="w4">
@@ -382,6 +379,7 @@
 
   <button class="primary wide go" id="btnFree" disabled>Indulás</button>
   <div class="muted small whint" id="w4Hint"></div>
+  <div class="saveline" id="w4Save"></div>
   </div>
 
   <div class="wstep hidden" id="wRoute">
@@ -409,6 +407,7 @@
 
   </div>
   <div class="row" style="margin-top:6px;justify-content:flex-end">
+    <button id="btnTable" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Táblázat</button>
     <button id="btnLog" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Napló</button>
   </div>
 </section>
@@ -428,12 +427,7 @@
   </div>
   <div class="chips" id="chips"></div>
 
-  <div class="card hidden" id="linkCard">
-    <h2 style="color:#fff;font-size:16px">Kösd össze a Google Drive-val</h2>
-    <div class="note" style="margin-top:6px">Az útvonalak egy Drive-mappából jönnek, a futások egy Google-táblázatba kerülnek. A beállítás lépései a <a href="https://github.com/peterbrek/runaway#google-drive-és-táblázat" target="_blank">leírásban</a> vannak. A végén a táblázat ad egy linket: nyisd meg itt, a Bluefyban, vagy illeszd be ide.</div>
-    <input id="linkInput" type="url" placeholder="https://peterbrek.github.io/runaway/?api=…" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button class="primary" id="btnLinkSave" style="margin-top:8px">Összekötés</button>
-  </div>
+  <button class="wide hidden" id="routesLink" style="margin-top:12px">Összekötés a Google-táblázattal</button>
   <div class="msg hidden" id="libMsg"></div>
   <div class="list" id="routeList"></div>
 
@@ -441,10 +435,6 @@
   <div class="btns" style="margin-top:12px">
     <label class="file-label" for="gpxFile">GPX megnyitása a telefonról</label>
     <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="hidden">
-  </div>
-  <div class="row" style="margin-top:18px;align-items:flex-start">
-    <span class="muted small" id="syncLine"></span>
-    <button id="btnUnlink" class="hidden" style="padding:6px 10px;font-size:12px;background:transparent;color:#8A8A8A;flex-shrink:0">Leválasztás</button>
   </div>
 </section>
 
@@ -529,6 +519,7 @@
   <div id="dPRs"></div>
   <div id="dSplitsWrap" class="hidden"><div class="sec-title">Részidők</div><div id="dSplits"></div></div>
   <div class="muted small" id="dSyncErr" style="margin-top:12px"></div>
+  <button class="wide hidden" id="dLink" style="margin-top:10px">Összekötés a Google-táblázattal</button>
   <button class="primary wide" id="btnDone" style="margin-top:18px">Kész</button>
 </section>
 
@@ -561,6 +552,23 @@
   <div class="stepper"><span>Szimulált pulzus</span><span><button class="mini" id="demoHrDn" aria-label="Alacsonyabb pulzus">−</button><span class="val"><b id="demoHrVal">0</b><small>bpm</small></span><button class="mini" id="demoHrUp" aria-label="Magasabb pulzus">+</button></span></div>
   <div class="muted small" style="margin-top:12px;line-height:1.4">A szimulált pulzus a sebességet és az emelkedőt követi, kis késéssel. Emeld meg, és megnézheted, hogyan lassít vagy veszi vissza az emelkedőt a zónatartás.</div>
 </section>
+<section id="tableSheet" class="hidden">
+  <div class="row"><b>Google-táblázat</b><button id="btnCloseTable">Bezárás</button></div>
+  <div class="card hidden" id="tblLinked" style="margin-top:14px">
+    <h2 style="color:#fff;font-size:16px">Összekötve <span class="neon">✓</span></h2>
+    <div class="note" id="syncLine" style="margin-top:6px"></div>
+    <div class="btns"><button class="primary" id="btnSyncNow">Feltöltés most</button><button id="btnUnlink">Leválasztás</button></div>
+  </div>
+  <div class="card hidden" id="tblDemo" style="margin-top:14px"><div class="note">Ez a demó: a futásai nem kerülnek a táblázatba, csak ebben a böngészőben maradnak meg.</div></div>
+  <div class="card hidden" id="linkCard" style="margin-top:14px">
+    <h2 style="color:#fff;font-size:16px">Kösd össze a Google-táblázattal</h2>
+    <div class="note" style="margin-top:6px">A futásaid egy Google-táblázatba kerülnek (később az útvonalak is innen, egy Drive-mappából jönnek). A beállítás lépései a <a href="https://github.com/peterbrek/runaway#google-drive-és-táblázat" target="_blank">leírásban</a> vannak. A végén a táblázat ad egy linket: nyisd meg itt, a Bluefyban, vagy illeszd be ide.</div>
+    <input id="linkInput" type="url" placeholder="https://peterbrek.github.io/runaway/?api=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="primary" id="btnLinkSave" style="margin-top:8px">Összekötés</button>
+    <div class="note" id="linkPend" style="margin-top:10px"></div>
+  </div>
+</section>
+
 <section id="logSheet" class="hidden">
   <div class="row"><b>Napló</b><div class="btns" style="margin:0"><button id="btnCopyLog" class="primary">Másolás</button><button id="btnCloseLog">Bezárás</button></div></div>
   <pre id="logText" style="margin-top:12px"></pre>
@@ -569,6 +577,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=17"></script>
+<script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>

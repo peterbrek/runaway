@@ -42,7 +42,6 @@ let route = null, routeSrc = store.get('routeSrc', null);
 let mode = store.get('mode', 100);
 let machine = { speed: 0, incline: 0, at: 0 };
 let run = null;          // the run in progress
-let lastSaved = 0;
 let lastCmdAt = 0;       // when the app last sent a speed itself (a change after that is the runner's own)
 let lastInclCmdAt = 0;   // the same for the incline
 let ghost = null, ghostMarker = null, cool = null, banner = null;
@@ -75,15 +74,17 @@ const hrUsable = () => hr.state === 'connected' || hr.state === 'lost';
 function wizardUI() {
   const on = tm.state === 'connected';
   $('w1Next').disabled = !on;
-  $('w1Next').textContent = !on || hrUsable() ? 'Tovább' : 'Tovább pulzusmérő nélkül';
   $('w1Hint').textContent = on ? '' : 'Előbb csatlakozz a futópadhoz.';
   $('btnFree').disabled = !on;
   $('w4Hint').textContent = on ? 'A gomb megnyomása után elindul a futópad.' : 'A futópad nincs csatlakoztatva. Menj vissza a csatlakozáshoz.';
-  // zone hold needs the strap
+  // zone hold: connect the strap here
   const z = cfg.zone > 0, usable = hrUsable();
-  document.querySelectorAll('#zoneYN button').forEach(b => { b.classList.toggle('on', (b.dataset.yn === '1') === (z && usable)); b.disabled = b.dataset.yn === '1' && !usable; });
-  $('zoneNoHr').classList.toggle('hidden', usable);
-  $('zoneCard').classList.toggle('hidden', !(z && usable));
+  document.querySelectorAll('#zoneYN button').forEach(b => b.classList.toggle('on', (b.dataset.yn === '1') === z));
+  $('hrCard').classList.toggle('hidden', !z);
+  $('zoneCard').classList.toggle('hidden', !z);
+  $('w3Next').disabled = z && !usable;
+  $('w3Hint').textContent = z && !usable ? 'Csatlakozz a pulzusmérőhöz, vagy válaszd a Nem-et.' : '';
+  renderSaveLine();
 }
 $('w1Next').onclick = () => goStep(2);
 $('w2Back').onclick = () => goStep(1);
@@ -91,7 +92,6 @@ $('optFree').onclick = () => goStep(3);
 $('w3Back').onclick = () => goStep(2);
 $('w3Next').onclick = () => goStep(4);
 $('w4Back').onclick = () => goStep(3);
-$('zoneToHr').onclick = () => goStep(1);
 document.querySelectorAll('#zoneYN button').forEach(b => b.onclick = () => {
   if (b.dataset.yn === '1') cfg.zone = cfg.lastZone || 2;
   else { if (cfg.zone) cfg.lastZone = cfg.zone; cfg.zone = 0; }
@@ -226,7 +226,7 @@ $('csDn').onclick = () => { cfg.coolSpeed = clampStep(cfg.coolSpeed, -0.5, 3, 10
 $('csUp').onclick = () => { cfg.coolSpeed = clampStep(cfg.coolSpeed, 0.5, 3, 10); saveCfg(); };
 
 // ================= GOOGLE SHEET + DRIVE =================
-const cloud = new Cloud(store, log, DEMO);
+const cloud = new Cloud(store, log, DEMO || location.hostname === 'localhost');
 let lib = store.get('lib', null), libLoading = false, libError = null, libRetry = 0;
 let filter = 'all', shownRun = null, syncing = false, syncError = null;
 
@@ -250,6 +250,7 @@ async function refreshLibrary() {
     const j = await cloud.library();
     lib = { at: Date.now(), mappa: j.mappa, utvonalak: j.utvonalak || [], futasok: j.futasok || [], hatra: j.hatra || 0 };
     if (store.get('seen', null) === null) store.set('seen', lib.utvonalak.map(r => r.id)); // the first list is not "new"
+    { const ids = new Set(lib.futasok.map(r => r.id)), runs = store.get('runs', []), left = runs.filter(r => !(r.synced && ids.has(r.id))); if (left.length !== runs.length) store.set('runs', left); }
     if (!store.set('lib', lib)) store.set('lib', { ...lib, futasok: lib.futasok.slice(0, 200) });
     log('Útvonallista: ' + lib.utvonalak.length + ' GPX, ' + lib.futasok.length + ' futás a táblázatban' + (lib.hatra ? ', ' + lib.hatra + ' még feldolgozás alatt' : ''));
     if (lib.hatra && libRetry < 6) { libRetry++; setTimeout(refreshLibrary, 1500); } else libRetry = 0;
@@ -412,7 +413,7 @@ function bestFor(routeId, m) {
 }
 
 async function syncRuns() {
-  if (syncing || !cloud.linked) { updateSync(); return; }
+  if (DEMO || syncing || !cloud.linked) { updateSync(); return; }
   syncing = true; updateSync();
   try {
     for (;;) {
@@ -422,6 +423,12 @@ async function syncRuns() {
       const res = await cloud.saveRun(wire);
       const runs = store.get('runs', []), x = runs.find(r => r.id === next.id);
       if (x) x.synced = true;
+      if (x && lib) { // the Sheet has it: keep it only in the copy of the Sheet's data
+        const { synced: _s, ...copy } = x;
+        lib.futasok = [copy].concat(lib.futasok.filter(r => r.id !== x.id));
+        if (!store.set('lib', lib)) store.set('lib', { ...lib, futasok: lib.futasok.slice(0, 200) });
+        runs.splice(runs.indexOf(x), 1);
+      }
       store.set('runs', prune(runs));
       log('Futás a táblázatban: ' + next.routeName + (res.mar ? ' (már bent volt)' : ''));
     }
@@ -432,19 +439,41 @@ async function syncRuns() {
 }
 function updateSync() {
   const pend = pendingRuns().length;
-  $('syncLine').textContent = !cloud.linked ? (pend ? pend + ' futás van ezen a telefonon. Ha összekötöd a táblázattal, feltölti őket.' : '')
-    : syncing ? 'Feltöltés a táblázatba…'
+  $('syncLine').textContent = syncing ? 'Feltöltés a táblázatba…'
     : pend ? pend + ' futás vár feltöltésre' + (syncError ? ': ' + syncError.message : '.')
-    : 'Futásnapló: minden futás a táblázatban.';
+    : 'Minden futásod a táblázatban van.';
+  $('linkPend').textContent = pend ? pend + ' futás vár feltöltésre: összekötés után rögtön a táblázatba kerül.' : '';
+  $('tblLinked').classList.toggle('hidden', DEMO || !cloud.linked);
+  $('linkCard').classList.toggle('hidden', DEMO || cloud.linked);
+  $('tblDemo').classList.toggle('hidden', !DEMO);
+  $('routesLink').classList.toggle('hidden', cloud.linked);
   if (shownRun) {
-    const x = store.get('runs', []).find(r => r.id === shownRun.id);
-    const ok = cloud.linked && x && x.synced;
-    $('dSaved').innerHTML = !cloud.linked ? ' · mentve a telefonon'
-      : ok ? ' · mentve a naplóba <span class="neon">✓</span>'
-      : syncing ? ' · mentés a naplóba…' : ' · a telefonon mentve';
-    $('dSyncErr').textContent = cloud.linked && !ok && !syncing ? 'A táblázatba később tölti fel' + (syncError ? ' (' + syncError.message + ').' : '.') : '';
+    const ok = cloud.linked && !pendingRuns().some(r => r.id === shownRun.id);
+    $('dSaved').innerHTML = DEMO ? ' · demó, nem kerül a táblázatba'
+      : !cloud.linked ? ' · még nincs a táblázatban'
+      : ok ? ' · mentve a táblázatba <span class="neon">✓</span>'
+      : syncing ? ' · mentés a táblázatba…' : ' · feltöltésre vár';
+    $('dSyncErr').textContent = DEMO ? ''
+      : !cloud.linked ? 'Kösd össze az appot a Google-táblázattal, és feltölti ezt a futást is.'
+      : !ok && !syncing ? 'Később újra megpróbálja' + (syncError ? ' (' + syncError.message + ').' : '.') : '';
+    $('dLink').classList.toggle('hidden', DEMO || cloud.linked);
   }
+  renderSaveLine();
 }
+// step 4: one line on where the run will be saved
+function renderSaveLine() {
+  const el = $('w4Save'); if (!el) return;
+  if (DEMO) { el.innerHTML = '<span>Demó: a futás nem kerül a táblázatba.</span>'; return; }
+  if (cloud.linked) { el.innerHTML = '<span>A futás a Google-táblázatba kerül <span class="neon">✓</span></span>'; return; }
+  el.innerHTML = '<span>Még nincs összekötve a Google-táblázattal. A futás addig a telefonon vár.</span><button id="w4Link">Összekötés</button>';
+  $('w4Link').onclick = openTable;
+}
+function openTable() { updateSync(); $('tableSheet').classList.remove('hidden'); }
+$('btnTable').onclick = openTable;
+$('btnCloseTable').onclick = () => $('tableSheet').classList.add('hidden');
+$('routesLink').onclick = openTable;
+$('dLink').onclick = openTable;
+$('btnSyncNow').onclick = () => { syncError = null; syncRuns(); refreshLibrary(); };
 
 // ================= ROUTE PICKER =================
 function openRoutes() {
@@ -466,7 +495,6 @@ function renderRoutes() {
   const linked = cloud.linked, list = (lib && lib.utvonalak) || [];
   const seen = new Set(store.get('seen', []) || []), isNew = r => !seen.has(r.id);
   const ran = r => runsFor('drive:' + r.id).length > 0;
-  $('linkCard').classList.toggle('hidden', linked);
   $('btnDrive').classList.toggle('hidden', !(linked && lib && lib.mappa));
   $('btnRefresh').classList.toggle('hidden', !linked);
   $('btnRefresh').classList.toggle('spin', libLoading);
@@ -492,7 +520,6 @@ function renderRoutes() {
     key: 'drive:' + r.id, name: r.nev, km: r.km, gain: r.szint, hasEle: r.magassag, source: r.forras || 'Google Drive', error: r.hiba, isNew: isNew(r),
     pts: r.alakzat && r.alakzat.map(a => ({ lat: a[0], lon: a[1], d: a[2] })),
   }, () => pickRoute({ type: 'drive', id: r.id, modositva: r.modositva, name: r.nev }, 'drive:' + r.id))));
-  $('btnUnlink').classList.toggle('hidden', !linked);
   updateSync();
 }
 function routeCardEl(c, onPick) {
@@ -530,13 +557,13 @@ $('btnDrive').onclick = () => { if (lib && lib.mappa) window.open(lib.mappa.url,
 $('btnLinkSave').onclick = () => {
   try {
     if (!cloud.takeLink($('linkInput').value)) { alert('Ebben nincs benne az api= és a kulcs= rész. Másold ki újra a táblázatból (Runaway › Hozzáférési link).'); return; }
-    $('linkInput').value = ''; toast('Összekötve a Google-táblázattal');
+    $('linkInput').value = ''; toast('Összekötve a Google-táblázattal'); updateSync();
     lib = null; store.del('lib'); refreshLibrary(); syncRuns();
   } catch (e) { alert(e.message); }
 };
 $('btnUnlink').onclick = () => {
   if (!confirm('Leválasztod az appot a táblázatról? A már feltöltött futások a táblázatban maradnak.')) return;
-  cloud.unlink(); lib = null; store.del('lib'); renderRoutes();
+  cloud.unlink(); lib = null; store.del('lib'); renderRoutes(); updateSync();
 };
 $('gpxFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -1237,7 +1264,6 @@ function renderHr() {
 setInterval(() => {
   if (run && !run.finished) {
     inclineControl(); zoneControl(); render();
-    if (Date.now() - lastSaved > 5000) { lastSaved = Date.now(); store.set('current', { run: { ...run, lastTick: 0 }, routeSrc: route && route.free ? { type: 'free' } : routeSrc, savedAt: Date.now() }); }
   }
 }, 1000);
 
@@ -1269,26 +1295,6 @@ $('btnCopyLog').onclick = async () => {
 
 // ================= START-UP =================
 $('btnGo').onclick = () => { if (route && tm.connected) startRun(); };
-function checkResume() {
-  const cur = store.get('current', null);
-  // nothing to resume if the belt never moved (the run screen was only opened)
-  if (!cur || !cur.run || !cur.run.everMoved || !cur.routeSrc || cur.routeSrc.type === 'builtin' || Date.now() - cur.savedAt > 6 * 3600 * 1000) { store.del('current'); return; }
-  if (cur.routeSrc.type === 'free') {
-    $('resumeCard').classList.remove('hidden');
-    $('resumeText').textContent = 'Szabad futás · ' + kmStr(cur.run.dist) + ' km · ' + clock(cur.run.time);
-    $('btnResume').onclick = () => { if (!tm.connected) { toast('Előbb csatlakozz a futópadhoz'); return; } $('resumeCard').classList.add('hidden'); startFreeRun(cur.run); };
-    $('btnDiscard').onclick = () => { store.del('current'); $('resumeCard').classList.add('hidden'); };
-    return;
-  }
-  $('resumeCard').classList.remove('hidden');
-  $('resumeText').textContent = cur.run.routeName + ' · ' + kmStr(cur.run.dist) + ' km · ' + clock(cur.run.time);
-  $('btnResume').onclick = async () => {
-    if (JSON.stringify(cur.routeSrc) !== JSON.stringify(routeSrc)) { if (!(await loadRoute(cur.routeSrc))) return; }
-    $('resumeCard').classList.add('hidden');
-    startRun(cur.run);
-  };
-  $('btnDiscard').onclick = () => { store.del('current'); $('resumeCard').classList.add('hidden'); };
-}
 log('Runaway indul' + (DEMO ? ' (demó, ' + TIME_SCALE + '× idő)' : '') + ' · ' + navigator.userAgent);
 takeLinkFromAddress();
 migrateRuns();
@@ -1298,7 +1304,8 @@ const DEMO_GPX = DEMO && /^[\w\-/]+\.gpx$/.test(params.get('gpx') || '') ? param
 (DEMO_GPX ? fetch(DEMO_GPX).then(r => r.text()).then(text => loadRoute({ type: 'file', text, name: DEMO_GPX.split('/').pop() }, true)).catch(() => false)
   : routeSrc ? loadRoute(routeSrc, true) : Promise.resolve(false)).then(ok => {
   if (!ok) { route = null; routeSrc = null; store.del('routeSrc'); renderRouteCard(); setConnUI(); }
-}).then(checkResume);
+});
+store.del('current'); // left by an older version
 goStep(1);
 setConnUI();
 renderSettings();

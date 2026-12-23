@@ -10,14 +10,16 @@ Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **h
 
 Az app lépésről lépésre vezet végig az indításon:
 
-1. **Csatlakozás:** a futópad (`PAFERS_…`) és a pulzusmérő. Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik. Pulzusmérő nélkül is tovább lehet menni (**Tovább pulzusmérő nélkül**), akkor nincs zónatartás.
+1. **Futópad:** csatlakozás a futópadhoz (`PAFERS_…`). Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik.
 2. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
-3. **Zónatartás:** Igen vagy Nem. Igennél: melyik zóna (Z2/Z3/Z4), mivel tartsa (sebesség / emelkedő / mindkettő), max. pulzus és plafon. Az utoljára választott zónát megjegyzi.
+3. **Zónatartás:** Igen vagy Nem. Igennél itt csatlakozol a pulzusmérőhöz, és itt állítod, melyik zónában (Z2/Z3/Z4) és mivel tartson (sebesség / emelkedő / mindkettő), a max. pulzust és a plafont. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választott zónát megjegyzi.
 4. **Bemelegítés:** hossza és sebessége, a futósebesség, a levezetés. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
 
 Futás után az app a 2. lépésre áll vissza (ha a futópad még csatlakozva van).
 
-**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). Az 1. lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
+**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: lent a **Táblázat** gomb, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). A 4. lépés alján látszik, hogy össze van-e kötve.
+
+**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
 
 **Zónatartás** (Z2 / Z3 / Z4), háromféleképpen (**Mivel:**):
 - **Sebesség:** ha a pulzus kb. 15 másodpercig a zóna fölött van, az app 0,5 km/h-val lassít, ha alatta, gyorsít. 5 km/h alá nem lassít, a sebességplafon fölé nem gyorsít; ha 5 km/h-n is magas a pulzus, az emelkedőt veszi vissza.
