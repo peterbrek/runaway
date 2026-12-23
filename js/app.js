@@ -114,7 +114,7 @@ function setConnUI() {
     : st === 'connecting' ? '<b>Csatlakozás…</b>'
     : st === 'lost' ? '<b>Keresem a futópadot…</b>'
     : autoTried ? '' : '<b>Csatlakozás…</b>';   // the first time: only the connect button
-  $('connRing').className = 'connring' + (st === 'connected' ? ' on' : st === 'connecting' || st === 'lost' ? ' busy' : '');
+  $('connRing').className = 'connring' + (st === 'connected' ? ' on' : st === 'connecting' || st === 'lost' || (tm.available && !autoTried) ? ' busy' : '');
   renderTmButtons();
   $('btnGo').disabled = !(route && !route.free && st === 'connected');
   showHomeStep();
@@ -511,7 +511,6 @@ function renderSaveLine() {
   $('w4Link').onclick = openTable;
 }
 function openTable() { updateSync(); $('tableSheet').classList.remove('hidden'); }
-$('btnTable').onclick = openTable;
 $('btnCloseTable').onclick = () => $('tableSheet').classList.add('hidden');
 $('routesLink').onclick = openTable;
 $('dLink').onclick = openTable;

@@ -31,7 +31,9 @@
   .screen { display: flex; flex-direction: column; box-sizing: border-box; }
 
   /* ---------- home ---------- */
-  #home { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); display: block; }
+  #home { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 10px); }
+  .homefoot { margin-top: auto; padding-top: 24px; display: flex; justify-content: center; }
+  .footlink { padding: 8px 14px; font-size: 12px; font-weight: 600; background: transparent; color: #5E5E5E; }
   .topbar { display: flex; align-items: center; justify-content: space-between; }
   .brand { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; letter-spacing: 1px; font-size: 20px; }
   .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
@@ -410,10 +412,7 @@
   <div class="muted small" id="homeHint" style="margin-top:10px;min-height:16px"></div>
 
   </div>
-  <div class="row" style="margin-top:6px;justify-content:flex-end">
-    <button id="btnTable" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Táblázat</button>
-    <button id="btnLog" style="padding:8px 12px;font-size:12px;background:transparent;color:#8A8A8A">Napló</button>
-  </div>
+  <div class="homefoot"><button id="btnLog" class="footlink">Hibakeresés</button></div>
 </section>
 
 <!-- ================= ROUTES ================= -->
@@ -574,13 +573,14 @@
 </section>
 
 <section id="logSheet" class="hidden">
-  <div class="row"><b>Napló</b><div class="btns" style="margin:0"><button id="btnCopyLog" class="primary">Másolás</button><button id="btnCloseLog">Bezárás</button></div></div>
+  <div class="row"><b>Hibakeresés</b><div class="btns" style="margin:0"><button id="btnCopyLog" class="primary">Másolás</button><button id="btnCloseLog">Bezárás</button></div></div>
+  <div class="muted small" style="margin-top:8px">Ha valami nem működik, másold ki, és küldd el Claude-nak.</div>
   <pre id="logText" style="margin-top:12px"></pre>
 </section>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=23"></script>
+<script type="module" src="js/app.js?v=24"></script>
 </body>
 </html>
