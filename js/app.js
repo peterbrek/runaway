@@ -1,7 +1,7 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
 import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=10';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=10';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=11';
 import { Cloud } from './cloud.js?v=10';
 import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
 import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=11';
@@ -37,7 +37,7 @@ function log(msg) {
 }
 
 // ---------- state ----------
-const tm = DEMO ? new DemoTreadmill(log, { speed: Number(params.get('speed') || 10.5) }) : new Treadmill(log);
+const tm = DEMO ? new DemoTreadmill(log, { speed: Number(params.get('speed') || 10.5), running: params.has('running') }) : new Treadmill(log);
 let route = null, routeSrc = store.get('routeSrc', null);
 let mode = store.get('mode', 100);
 let machine = { speed: 0, incline: 0, at: 0 };
@@ -61,20 +61,21 @@ function show(id) {
 }
 
 // ================= HOME: a start wizard =================
-// 1 connect the treadmill and the strap, 2 free run or route (route: later), 3 zone hold, 4 warm-up and start
-let wstep = 1;
-function goStep(n) {
-  wstep = n;
+// before the wizard (w1): the treadmill connects by itself; the home shows w1 whenever it is not connected.
+// The wizard: w2 free run or route (route: later), w3 zone hold with the strap, w4 warm-up and start.
+let wstep = 2, shownStep = 0, autoTried = false, freshLink = false;
+function goStep(n) { wstep = n; showHomeStep(); }
+function showHomeStep() {
+  const n = tm.connected ? wstep : 1;
   ['w1', 'w2', 'w3', 'w4'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== n));
-  [...$('wDots').children].forEach((d, i) => d.classList.toggle('on', i < n));
-  const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y));
+  $('wDots').classList.toggle('hidden', n === 1);
+  [...$('wDots').children].forEach((d, i) => d.classList.toggle('on', i < n - 1));
+  if (n !== shownStep) { shownStep = n; const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
   wizardUI();
 }
 const hrUsable = () => hr.state === 'connected' || hr.state === 'lost';
 function wizardUI() {
   const on = tm.state === 'connected';
-  $('w1Next').disabled = !on;
-  $('w1Hint').textContent = on ? '' : 'Előbb csatlakozz a futópadhoz.';
   $('btnFree').disabled = !on;
   $('w4Hint').textContent = on ? 'A gomb megnyomása után elindul a futópad.' : 'A futópad nincs csatlakoztatva. Menj vissza a csatlakozáshoz.';
   // zone hold: connect the strap here
@@ -86,8 +87,6 @@ function wizardUI() {
   $('w3Hint').textContent = z && !usable ? 'Csatlakozz a pulzusmérőhöz, vagy válaszd a Nem-et.' : '';
   renderSaveLine();
 }
-$('w1Next').onclick = () => goStep(2);
-$('w2Back').onclick = () => goStep(1);
 $('optFree').onclick = () => goStep(3);
 $('w3Back').onclick = () => goStep(2);
 $('w3Next').onclick = () => goStep(4);
@@ -105,23 +104,29 @@ function setConnUI() {
   $('pDot').className = $('hDot').className; $('pConn').textContent = st === 'connected' ? 'BH i.F2W' : txt;
   $('rDot').className = 'dot ' + (st === 'connected' ? 'on' : 'warn');
   $('rConn').textContent = st === 'connected' ? 'BH i.F2W' : st === 'lost' ? 'megszakadt' : 'csatlakozás…';
-  $('tmText').textContent = st === 'connected' ? 'Kapcsolódva: ' + (tm.device && tm.device.name || 'futópad') + '. A gép gombjai is működnek.'
-    : st === 'lost' ? 'A kapcsolat megszakadt, újracsatlakozás folyamatban…'
-    : st === 'connecting' ? 'Csatlakozás…'
-    : tm.available ? '' : 'Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.';
-  $('tmText').classList.toggle('hidden', !$('tmText').textContent);
+  const nm = tm.device && tm.device.name || 'futópad';
+  $('tmText').innerHTML = !tm.available ? '<b>Nincs Bluetooth</b>Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.'
+    : st === 'connected' ? '<b>Kapcsolódva</b>' + esc(nm)
+    : st === 'connecting' ? '<b>Csatlakozás…</b>' + esc(nm) + '. Ha a gép nincs bekapcsolva, kapcsold be, és magától csatlakozik.'
+    : st === 'lost' ? '<b>Keresem a futópadot</b>Kapcsold be a gépet, pár másodpercenként újra próbálom.'
+    : autoTried ? '<b>Válaszd ki a futópadot</b>Kapcsold be a gépet, aztán koppints a gombra, és válaszd a PAFERS_… eszközt. Legközelebb magától csatlakozik.' : '<b>Csatlakozás…</b>';
+  $('connRing').className = 'connring' + (st === 'connected' ? ' on' : st === 'connecting' || st === 'lost' ? ' busy' : '');
   renderTmButtons();
   $('btnGo').disabled = !(route && !route.free && st === 'connected');
-  wizardUI();
+  showHomeStep();
   $('homeHint').textContent = !route ? 'Válassz útvonalat az Útvonalak gombbal.' : st !== 'connected' ? 'Indulás előtt csatlakozz a futópadhoz.' : '';
   $('lostBanner').classList.toggle('hidden', !(run && st === 'lost'));
   if (markerEl) markerEl.classList.toggle('lost', st === 'lost');
 }
 async function renderTmButtons() {
   const box = $('tmBtns');
-  if (tm.state === 'connected') { box.innerHTML = '<button id="btnDisc">Bontás</button>'; $('btnDisc').onclick = () => tm.disconnect(); return; }
-  if (tm.state !== 'idle') { box.innerHTML = ''; return; }
-  const known = tm.available ? await tm.knownDevice() : null;
+  if (tm.state === 'connected' || !tm.available) { box.innerHTML = ''; return; }
+  if (tm.state !== 'idle') { // waiting for the machine: another one can still be picked
+    box.innerHTML = '<button class="linkbtn" id="btnOther">Másik futópad választása</button>'; $('btnOther').onclick = () => pickDevice(); return;
+  }
+  if (!autoTried) { box.innerHTML = ''; return; }
+  const known = await tm.knownDevice();
+  if (tm.state !== 'idle') return;
   box.innerHTML = '';
   if (known) {
     const q = document.createElement('button'); q.className = 'primary wide'; q.textContent = 'Csatlakozás: ' + (known.name || 'ismert gép');
@@ -134,7 +139,23 @@ async function renderTmButtons() {
 function pickDevice() {
   try { tm.pick().catch(e => log('Választás: ' + errText(e))); } catch (e) { log('Választás: ' + errText(e)); }
 }
-tm.addEventListener('state', setConnUI);
+tm.addEventListener('state', () => { if (tm.state === 'connected') freshLink = true; setConnUI(); });
+// at start-up: connect to the treadmill straight away. A known machine needs no tap; the first time, the picker opens if the
+// browser allows it without a tap, else the button does it.
+async function autoConnect() {
+  if (!tm.available) { autoTried = true; setConnUI(); return; }
+  const known = await tm.knownDevice();
+  if (known) { log('Automatikus csatlakozás: ' + (known.name || 'ismert gép')); autoTried = true; tm.use(known, true); return; }
+  try { await tm.pick(); }
+  catch (e) { log('Automatikus választó: ' + errText(e)); }
+  autoTried = true; setConnUI();
+}
+// the belt already moves when the link comes up (the run started on the machine): straight to the run screen
+function startMidRun() {
+  log('A futópad már megy (' + num(machine.speed) + ' km/h): rögtön a futás képernyő, bemelegítés nélkül');
+  startFreeRun({});
+  toast('A futópad már megy: a futás indul');
+}
 
 // ----- heart-rate strap -----
 const hrShort = () => { const m = /H\d+/i.exec(hr.name); return m ? m[0].toUpperCase() : 'Pánt'; };
@@ -205,7 +226,7 @@ function renderSettings() {
     + (cfg.warm ? ' Először ' + cfg.warm + ' perc bemelegítés ' + num(cfg.warmSpeed) + ' km/h-val, utána ' + num(cfg.runSpeed) + ' km/h.' : ' Bemelegítés nélkül, ' + num(cfg.runSpeed) + ' km/h-val indul.')
     + ' Amikor végeztél, a Végeztem gombbal jelezd' + (cfg.cool ? ', utána ' + cfg.cool + ' perc levezetés, és megáll a gép.' : ', és megáll a gép.');
   $('btnFree').textContent = cfg.warm ? 'Indulás · bemelegítés' : 'Indulás';
-  if (typeof wizardUI === 'function' && $('w1Next')) wizardUI();
+  if (typeof wizardUI === 'function' && $('wDots')) wizardUI();
 }
 const clampStep = (v, d, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v + d)) * 10) / 10;
 document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => { cfg.zone = cfg.lastZone = Number(b.dataset.z); saveCfg(); });
@@ -746,7 +767,7 @@ function abandonRun() {
   if (tm.connected && machine.speed > 0.05) tm.stop();
   run = null; store.del('current'); keepAwake(false);
   restoreRoute();
-  show('home'); goStep(tm.connected ? 2 : 1); setConnUI(); renderRouteCard();
+  show('home'); goStep(2); setConnUI(); renderRouteCard();
   toast('Futás megszakítva');
 }
 // ----- record ghost: where your best run on this route was at the same time -----
@@ -800,6 +821,7 @@ function addDistance(speedKmh, dt, filled) {
 tm.addEventListener('data', e => {
   const d = e.detail, now = performance.now(), prev = machine;
   machine = d;
+  if (freshLink) { freshLink = false; if (d.speed > 0.05 && !run && !cool && !$('home').classList.contains('hidden')) { startMidRun(); return; } }
   $('rSpeed').textContent = num(d.speed);
   $('rIncl').textContent = d.incline;
   coolTick(d, now);
@@ -1087,7 +1109,7 @@ function showDone(rec) {
   }, 60);
   keepAwake(false);
 }
-$('btnDone').onclick = () => { run = null; shownRun = null; restoreRoute(); show('home'); goStep(tm.connected ? 2 : 1); setConnUI(); renderRouteCard(); renderBadgeCard(); };
+$('btnDone').onclick = () => { run = null; shownRun = null; restoreRoute(); show('home'); goStep(2); setConnUI(); renderRouteCard(); renderBadgeCard(); };
 $('btnDoneStop').onclick = () => { cool = null; tm.stop(); };
 $('dNewWrap').onclick = () => openBadges('done');
 
@@ -1306,8 +1328,9 @@ const DEMO_GPX = DEMO && /^[\w\-/]+\.gpx$/.test(params.get('gpx') || '') ? param
   if (!ok) { route = null; routeSrc = null; store.del('routeSrc'); renderRouteCard(); setConnUI(); }
 });
 store.del('current'); // left by an older version
-goStep(1);
+goStep(2);
 setConnUI();
+autoConnect();
 renderSettings();
 setHrUI();
 renderBadgeCard();

@@ -6,18 +6,21 @@ Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen lá
 
 **Cím:** https://peterbrek.github.io/runaway/ (Bluefy böngészőben)
 
-Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
+Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). Ha a demó címéhez hozzáírod, hogy `&running`, a szimulált gép már megy, amikor az app csatlakozik. A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
 
-Az app lépésről lépésre vezet végig az indításon:
+**Indításkor az app rögtön csatlakozik a futópadhoz.** Ha a Bluefy már ismeri a gépet, választó nélkül csatlakozik; ha a gép nincs bekapcsolva, pár másodpercenként újra próbálja. Először (vagy ha a böngésző nem emlékszik a gépre) a listából kell kiválasztani a `PAFERS_…` eszközt. Amíg nincs kapcsolat, az app csak ezt a képernyőt mutatja; ha futás előtt megszakad, ide tér vissza, és újracsatlakozás után ott folytatod, ahol tartottál.
 
-1. **Futópad:** csatlakozás a futópadhoz (`PAFERS_…`). Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik.
-2. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
-3. **Zónatartás:** Igen vagy Nem. Igennél itt csatlakozol a pulzusmérőhöz, és itt állítod, melyik zónában (Z2/Z3/Z4) és mivel tartson (sebesség / emelkedő / mindkettő), a max. pulzust és a plafont. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választott zónát megjegyzi.
-4. **Bemelegítés:** hossza és sebessége, a futósebesség, a levezetés. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
+**Ha a futópad már megy, amikor csatlakozik** (a gépen indítottad a futást), az app rögtön a futás képernyőre ugrik, bemelegítés nélkül, a gép sebességével. Az app ettől a pillanattól méri a távot és az időt.
 
-Futás után az app a 2. lépésre áll vissza (ha a futópad még csatlakozva van).
+Utána lépésről lépésre:
 
-**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: lent a **Táblázat** gomb, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). A 4. lépés alján látszik, hogy össze van-e kötve.
+1. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
+2. **Zónatartás:** Igen vagy Nem. Igennél itt csatlakozol a pulzusmérőhöz, és itt állítod, melyik zónában (Z2/Z3/Z4) és mivel tartson (sebesség / emelkedő / mindkettő), a max. pulzust és a plafont. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választott zónát megjegyzi.
+3. **Bemelegítés:** hossza és sebessége, a futósebesség, a levezetés. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
+
+Futás után az app a „Mit futsz?” lépésre áll vissza.
+
+**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: lent a **Táblázat** gomb, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). A Bemelegítés lépés alján látszik, hogy össze van-e kötve.
 
 **Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
 

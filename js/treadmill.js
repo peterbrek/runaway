@@ -147,8 +147,9 @@ export class Treadmill extends EventTarget {
 export class DemoTreadmill extends Treadmill {
   constructor(log, opts = {}) {
     super(log);
-    this.sim = { running: false, speed: 0, target: 0, incline: 0, inclineTarget: 0 };
     this.targetRun = opts.speed || 10.5;
+    // ?running: the belt already goes when the app connects (started on the machine)
+    this.sim = opts.running ? { running: true, speed: this.targetRun, target: this.targetRun, incline: 0, inclineTarget: 0 } : { running: false, speed: 0, target: 0, incline: 0, inclineTarget: 0 };
     this.timer = null;
   }
   get available() { return true; }
