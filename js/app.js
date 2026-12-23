@@ -111,8 +111,8 @@ function setConnUI() {
   const nm = tm.device && tm.device.name || 'futópad';
   $('tmText').innerHTML = !tm.available ? '<b>Nincs Bluetooth</b>Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.'
     : st === 'connected' ? '<b>Kapcsolódva</b>' + esc(nm)
-    : st === 'connecting' ? '<b>Csatlakozás…</b>' + esc(nm) + '. Ha a gép nincs bekapcsolva, kapcsold be, és magától csatlakozik.'
-    : st === 'lost' ? '<b>Keresem a futópadot</b>Kapcsold be a gépet, pár másodpercenként újra próbálom.'
+    : st === 'connecting' ? '<b>Csatlakozás…</b>'
+    : st === 'lost' ? '<b>Keresem a futópadot…</b>'
     : autoTried ? '' : '<b>Csatlakozás…</b>';   // the first time: only the connect button
   $('connRing').className = 'connring' + (st === 'connected' ? ' on' : st === 'connecting' || st === 'lost' ? ' busy' : '');
   renderTmButtons();
@@ -125,9 +125,7 @@ function setConnUI() {
 async function renderTmButtons() {
   const box = $('tmBtns');
   if (tm.state === 'connected' || !tm.available) { box.innerHTML = ''; return; }
-  if (tm.state !== 'idle') { // waiting for the machine: another one can still be picked
-    box.innerHTML = '<button class="linkbtn" id="btnOther">Másik futópad választása</button>'; $('btnOther').onclick = () => pickDevice(); return;
-  }
+  if (tm.state !== 'idle') { box.innerHTML = ''; return; }   // waiting for the machine: nothing to tap
   if (!autoTried) { box.innerHTML = ''; return; }
   const known = await tm.knownDevice();
   if (tm.state !== 'idle') return;
