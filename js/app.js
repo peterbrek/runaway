@@ -1,7 +1,7 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
 import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=10';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=11';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=12';
 import { Cloud } from './cloud.js?v=10';
 import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
 import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=12';
@@ -150,7 +150,7 @@ async function autoConnect() {
   if (!tm.available) { autoTried = true; setConnUI(); return; }
   const known = await tm.knownDevice();
   if (known) { log('Automatikus csatlakozás: ' + (known.name || 'ismert gép')); autoTried = true; tm.use(known, true); return; }
-  try { await tm.pick(); }
+  if (!DEMO) try { await tm.pick(); }   // the demo machine has no chooser: it waits for the tap
   catch (e) { log('Automatikus választó: ' + errText(e)); }
   autoTried = true; setConnUI();
 }
@@ -1362,7 +1362,7 @@ window.addEventListener('online', () => syncRuns());
 setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); }, 120000);
 // ----- demo panel: speed up the clock, nudge the pretend pulse -----
 if (DEMO) {
-  $('demoCard').classList.remove('hidden'); $('demoFab').classList.remove('hidden');
+  $('demoCard').classList.remove('hidden'); $('demoFab').classList.remove('hidden'); $('w1Demo').classList.remove('hidden');
   const renderDemo = () => {
     document.querySelectorAll('#demoXSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.x) === TIME_SCALE));
     $('demoHrVal').textContent = (hr.offset > 0 ? '+' : '') + hr.offset;

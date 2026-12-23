@@ -6,7 +6,7 @@ Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen lá
 
 **Cím:** https://peterbrek.github.io/runaway/ (Bluefy böngészőben)
 
-Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). Ha a demó címéhez hozzáírod, hogy `&running`, a szimulált gép már megy, amikor az app csatlakozik. A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
+Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). A demó az első oldalon vár: a **Csatlakozás a futópadhoz** gombbal csatlakozol a szimulált géphez, mintha először nyitnád meg az appot. Ha a demó címéhez hozzáírod, hogy `&running`, a szimulált gép már megy, amikor az app csatlakozik. A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
 
 **Indításkor az app rögtön csatlakozik a futópadhoz.** Ha a Bluefy már ismeri a gépet, választó nélkül csatlakozik; ha a gép nincs bekapcsolva, pár másodpercenként újra próbálja. Először (vagy ha a böngésző nem emlékszik a gépre) a listából kell kiválasztani a `PAFERS_…` eszközt. Amíg nincs kapcsolat, az app csak ezt a képernyőt mutatja; ha futás előtt megszakad, ide tér vissza, és újracsatlakozás után ott folytatod, ahol tartottál.
 

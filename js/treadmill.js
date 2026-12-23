@@ -153,12 +153,12 @@ export class DemoTreadmill extends Treadmill {
     this.timer = null;
   }
   get available() { return true; }
-  async knownDevice() { return { name: 'PAFERS_DEMO' }; }
+  async knownDevice() { return null; }   // the demo starts like the very first time: the first page asks for a tap
   pick() { return this.use({ name: 'PAFERS_DEMO' }, false); }
   async use(device) { this.device = device; this.manual = false; return this.connect(); }
   async connect() {
     this.setState('connecting');
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 1500));   // long enough to see the connecting screen
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 1000);
     this.setState('connected');
