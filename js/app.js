@@ -4,7 +4,7 @@ import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, n
 import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=11';
 import { Cloud } from './cloud.js?v=10';
 import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=11';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=12';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -70,7 +70,10 @@ function showHomeStep() {
   ['w1', 'w2', 'w3', 'w4'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== n));
   $('wDots').classList.toggle('hidden', n === 1);
   [...$('wDots').children].forEach((d, i) => d.classList.toggle('on', i < n - 1));
-  if (n !== shownStep) { shownStep = n; const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
+  if (n !== shownStep) {
+    shownStep = n; const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y));
+    if (n === 3 && cfg.zone > 0) autoConnectHr('zónatartás lépés');
+  }
   wizardUI();
 }
 const hrUsable = () => hr.state === 'connected' || hr.state === 'lost';
@@ -95,6 +98,7 @@ document.querySelectorAll('#zoneYN button').forEach(b => b.onclick = () => {
   if (b.dataset.yn === '1') cfg.zone = cfg.lastZone || 2;
   else { if (cfg.zone) cfg.lastZone = cfg.zone; cfg.zone = 0; }
   saveCfg();
+  if (cfg.zone > 0) autoConnectHr('zónatartás: igen');
 });
 function setConnUI() {
   const st = tm.state;
@@ -153,8 +157,9 @@ async function autoConnect() {
 // the belt already moves when the link comes up (the run started on the machine): straight to the run screen
 function startMidRun() {
   log('A futópad már megy (' + num(machine.speed) + ' km/h): rögtön a futás képernyő, bemelegítés nélkül');
-  startFreeRun({});
+  startFreeRun({ zoneWanted: cfg.zone > 0 });
   toast('A futópad már megy: a futás indul');
+  if (hrUsable()) zoneOnLateStrap(); else autoConnectHr('a futás már megy');
 }
 
 // ----- heart-rate strap -----
@@ -193,7 +198,25 @@ async function renderHrButtons() {
   else { b.textContent = 'Csatlakozás a pulzusmérőhöz'; b.disabled = !hr.available; b.onclick = () => { try { hr.pick().catch(e => log('Pulzusmérő választás: ' + errText(e))); } catch (e) { log('Pulzusmérő választás: ' + errText(e)); } }; }
   box.appendChild(b);
 }
-hr.addEventListener('state', () => { setHrUI(); renderSettings(); });
+hr.addEventListener('state', () => { setHrUI(); renderSettings(); zoneOnLateStrap(); });
+// the strap we know connects without a tap: when the run started on the machine, and on the zone-hold step
+async function autoConnectHr(why) {
+  if (hr.state !== 'idle' || hr.manual || !hr.available) return;
+  const known = await hr.knownDevice();
+  if (!known || hr.state !== 'idle') return;
+  log('Pulzusmérő automatikus csatlakozás (' + why + '): ' + (known.name || 'ismert pánt'));
+  hr.use(known, true).catch(e => log('Pulzusmérő: ' + errText(e)));
+}
+// a run that started without the strap (it was already going on the machine): zone hold comes on once the strap is in
+function zoneOnLateStrap() {
+  if (!run || run.finished || !run.zoneWanted || run.zone || !hrUsable()) return;
+  run.zone = cfg.zone; run.zoneOn = true; run.zoneBy = cfg.zoneBy;
+  run.zDir = 0; run.zSince = run.time; run.zAdjAt = run.time;
+  $('rName').textContent = route.name + ' · Z' + run.zone;
+  log('Pulzusmérő megvan: zónatartás Z' + run.zone + ' bekapcsolva');
+  toast('Pulzusmérő csatlakozva: zónatartás Z' + run.zone);
+  render();
+}
 hr.addEventListener('hr', () => { setHrLive(); if (run && !run.finished) renderHr(); });
 
 // ----- settings: zone hold, warm-up, cool-down -----

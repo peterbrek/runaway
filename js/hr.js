@@ -120,9 +120,10 @@ export class DemoHeartRate extends HeartRate {
     this.getMachine = getMachine; this.timeScale = timeScale || 1; this.offset = offset || 0; this.timer = null; this.sim = 70;
   }
   get available() { return true; }
-  async knownDevice() { return null; }
+  // known once it has been connected here, like a real strap in Bluefy
+  async knownDevice() { const n = this.store.get('hrName', ''); return n ? { name: n } : null; }
   pick() { return this.use({ name: 'Polar H7 DEMO' }); }
-  async use(device) { this.device = device; this.manual = false; return this.connect(); }
+  async use(device) { this.device = device; this.manual = false; this.store.set('hrName', device.name || ''); return this.connect(); }
   async connect() {
     this.setState('connecting');
     await new Promise(r => setTimeout(r, 300));

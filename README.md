@@ -10,12 +10,12 @@ Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **h
 
 **Indításkor az app rögtön csatlakozik a futópadhoz.** Ha a Bluefy már ismeri a gépet, választó nélkül csatlakozik; ha a gép nincs bekapcsolva, pár másodpercenként újra próbálja. Először (vagy ha a böngésző nem emlékszik a gépre) a listából kell kiválasztani a `PAFERS_…` eszközt. Amíg nincs kapcsolat, az app csak ezt a képernyőt mutatja; ha futás előtt megszakad, ide tér vissza, és újracsatlakozás után ott folytatod, ahol tartottál.
 
-**Ha a futópad már megy, amikor csatlakozik** (a gépen indítottad a futást), az app rögtön a futás képernyőre ugrik, bemelegítés nélkül, a gép sebességével. Az app ettől a pillanattól méri a távot és az időt.
+**Ha a futópad már megy, amikor csatlakozik** (a gépen indítottad a futást), az app rögtön a futás képernyőre ugrik, bemelegítés nélkül, a gép sebességével. Az app ettől a pillanattól méri a távot és az időt. Közben magától csatlakozik az ismert pulzusmérőhöz is, és ha legutóbb zónatartással futottál, amint megjön a pulzus, bekapcsolja a zónatartást a legutóbbi beállításokkal.
 
 Utána lépésről lépésre:
 
 1. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
-2. **Zónatartás:** Igen vagy Nem. Igennél itt csatlakozol a pulzusmérőhöz, és itt állítod, melyik zónában (Z2/Z3/Z4) és mivel tartson (sebesség / emelkedő / mindkettő), a max. pulzust és a plafont. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választott zónát megjegyzi.
+2. **Zónatartás:** Igen vagy Nem. Igennél itt csatlakozol a pulzusmérőhöz (az egyszer már használt pántodhoz magától csatlakozik), és itt állítod, melyik zónában (Z2/Z3/Z4) és mivel tartson (sebesség / emelkedő / mindkettő), a max. pulzust és a plafont. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választott zónát megjegyzi.
 3. **Bemelegítés:** hossza és sebessége, a futósebesség, a levezetés. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
 
 Futás után az app a „Mit futsz?” lépésre áll vissza.
