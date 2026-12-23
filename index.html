@@ -324,7 +324,7 @@
 <section id="home" class="screen">
   <div class="topbar">
     <span class="brand">RUNAWAY</span>
-    <span style="display:flex;align-items:center;gap:12px"><span class="pill hrpill hidden" id="hHrPill"><svg class="heart" width="13" height="12" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><span id="hHr">–</span></span><span class="pill"><span class="dot" id="hDot"></span><span id="hConn">Nincs futópad</span></span><button class="gear" id="btnSettings" aria-label="Beállítások"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span>
+    <span style="display:flex;align-items:center;gap:12px"><button class="gear" id="btnSettings" aria-label="Beállítások"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span>
   </div>
   <div class="wdots" id="wDots" aria-hidden="true"><i></i><i></i><i></i></div>
 
@@ -454,7 +454,6 @@
   <div class="banner hidden" id="lostBanner"><b>Kapcsolat megszakadt · újracsatlakozás…</b>A futópad megy tovább. Megállítani most csak a gépen tudod. A kiesett távot az app pótolja.</div>
   <div class="run-top">
     <span class="name" id="rName"></span>
-    <span style="display:flex;align-items:center;gap:12px;flex-shrink:0"><span class="pill hrpill hidden" id="rHrPill"><svg class="heart" width="13" height="12" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><span id="rHrName">H7</span></span><span class="pill"><span class="dot" id="rDot"></span><span id="rConn">BH i.F2W</span></span></span>
   </div>
   <div class="bigkm"><span class="v" id="rKm">0,00</span><span class="t" id="rTotal">/ 0,00</span></div>
   <div class="stats" id="rStats">
@@ -471,7 +470,6 @@
   <div class="ctl">
     <div class="box" id="spBox">
       <div><div class="l">Sebesség<span class="sptag hidden" id="rSpTag"></span></div><div><span class="v" id="rSpeed">0,0</span><span class="u">km/h</span></div></div>
-      <div style="display:flex;flex-direction:column;gap:4px"><button class="mini" id="btnSpUp" aria-label="Gyorsabb">+</button><button class="mini" id="btnSpDn" aria-label="Lassabb">−</button></div>
     </div>
     <div class="box" id="inclBox">
       <div><div class="l">Emelkedő <span id="rMode"></span><span class="sptag hidden" id="rInTag"></span></div><div><span class="v" id="rIncl">0</span><span class="u">%</span></div></div>
@@ -593,6 +591,10 @@
   <div class="optrow"><span>Idő gyorsítása</span><div class="seg sm" id="demoXSeg"><button data-x="1">1×</button><button data-x="5">5×</button><button data-x="10">10×</button><button data-x="30">30×</button></div></div>
   <div class="stepper"><span>Szimulált pulzus</span><span><button class="mini" id="demoHrDn" aria-label="Alacsonyabb pulzus">−</button><span class="val"><b id="demoHrVal">0</b><small>bpm</small></span><button class="mini" id="demoHrUp" aria-label="Magasabb pulzus">+</button></span></div>
   <div class="muted small" style="margin-top:12px;line-height:1.4">A szimulált pulzus a sebességet és az emelkedőt követi, kis késéssel. Emeld meg, és megnézheted, hogyan lassít vagy veszi vissza az emelkedőt a zónatartás.</div>
+  <h2 class="section" style="margin-top:22px">A futópad gombjai</h2>
+  <div class="stepper"><span>Sebesség</span><span><button class="mini" id="demoSpDn" aria-label="Lassabb">−</button><span class="val"><b id="demoSpVal">–</b><small>km/h</small></span><button class="mini" id="demoSpUp" aria-label="Gyorsabb">+</button></span></div>
+  <div class="stepper"><span>Emelkedő</span><span><button class="mini" id="demoInDn" aria-label="Kisebb emelkedő">−</button><span class="val"><b id="demoInVal">–</b><small>%</small></span><button class="mini" id="demoInUp" aria-label="Nagyobb emelkedő">+</button></span></div>
+  <div class="muted small" style="margin-top:12px;line-height:1.4">Mintha a gépen nyomnád a gombokat. Futás közben működik, a zónatartás onnan folytatja.</div>
 </section>
 <section id="tableSheet" class="hidden">
   <div class="row"><b>Google-táblázat</b><button id="btnCloseTable">Bezárás</button></div>
@@ -620,6 +622,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=27"></script>
+<script type="module" src="js/app.js?v=28"></script>
 </body>
 </html>

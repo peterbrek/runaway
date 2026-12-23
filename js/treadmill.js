@@ -154,6 +154,14 @@ export class DemoTreadmill extends Treadmill {
   }
   get available() { return true; }
   async knownDevice() { return null; }   // the demo starts like the very first time: the first page asks for a tap
+  // the machine's own buttons (the demo panel stands in for them)
+  press(what, d) {
+    const s = this.sim; if (!s.running) return false;
+    if (what === 'speed') { s.target = Math.round(Math.max(1, Math.min(MAX_SPEED, s.target + d)) * 10) / 10; this.targetRun = s.target; }
+    else s.inclineTarget = Math.max(0, Math.min(MAX_INCLINE, s.inclineTarget + d));
+    this.log('Demó: a gépen ' + (what === 'speed' ? 'sebesség ' + s.target.toFixed(1) + ' km/h' : 'emelkedő ' + s.inclineTarget + ' %'));
+    return true;
+  }
   pick() { return this.use({ name: 'PAFERS_DEMO' }, false); }
   async use(device) { this.device = device; this.manual = false; return this.connect(); }
   async connect() {

@@ -1,7 +1,7 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
 import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=10';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=12';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=13';
 import { Cloud } from './cloud.js?v=10';
 import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
 import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=14';
@@ -108,11 +108,7 @@ document.querySelectorAll('#zoneYN button').forEach(b => b.onclick = () => {
 function setConnUI() {
   const st = tm.state;
   const txt = st === 'connected' ? 'Futópad' : st === 'connecting' ? 'Csatlakozás…' : st === 'lost' ? 'Újracsatlakozás…' : 'Nincs futópad';
-  $('hDot').className = 'dot ' + (st === 'connected' ? 'on' : st === 'idle' ? '' : 'warn');
-  $('hConn').textContent = txt;
-  $('pDot').className = $('hDot').className; $('pConn').textContent = st === 'connected' ? 'BH i.F2W' : txt;
-  $('rDot').className = 'dot ' + (st === 'connected' ? 'on' : 'warn');
-  $('rConn').textContent = st === 'connected' ? 'BH i.F2W' : st === 'lost' ? 'megszakadt' : 'csatlakozás…';
+  $('pDot').className = 'dot ' + (st === 'connected' ? 'on' : st === 'idle' ? '' : 'warn'); $('pConn').textContent = st === 'connected' ? 'BH i.F2W' : txt;
   const nm = tm.device && tm.device.name || 'futópad';
   $('tmText').innerHTML = !tm.available ? '<b>Nincs Bluetooth</b>Ezt az oldalt a Bluefy böngészőben nyisd meg, mert csak ott van Bluetooth.'
     : st === 'connected' ? '<b>Kapcsolódva</b>' + esc(nm)
@@ -166,7 +162,6 @@ function startMidRun() {
 }
 
 // ----- heart-rate strap -----
-const hrShort = () => { const m = /H\d+/i.exec(hr.name); return m ? m[0].toUpperCase() : 'Pánt'; };
 function setHrUI() {
   const st = hr.state, on = st === 'connected';
   $('hrText').innerHTML = !hr.available ? '<b>Nincs Bluetooth</b>'
@@ -179,10 +174,7 @@ function setHrUI() {
   setHrLive();
 }
 function setHrLive() {
-  const st = hr.state, shown = st === 'connected' || st === 'lost';
-  ['hHrPill', 'rHrPill'].forEach(id => { $(id).classList.toggle('hidden', !shown); $(id).classList.toggle('warn', !hr.fresh); });
-  $('hHr').textContent = hr.fresh ? hr.bpm : st === 'lost' ? 'kiesett' : '–';
-  $('rHrName').textContent = hr.fresh ? hrShort() : st === 'lost' ? 'kiesett' : hrShort();
+  const st = hr.state;
   if (st === 'connected' && hr.contact) $('hrText').innerHTML = '<b class="bpmbig">' + (hr.fresh ? hr.bpm : '–') + '<small>bpm</small></b>';
 }
 async function renderHrButtons() {
@@ -999,9 +991,6 @@ $('inclBox').onclick = () => {
   run.autoIncline = !run.autoIncline; run.lastInclineSent = null; run.lastInclineAt = 0;
   renderIncl(); log('Emelkedő-követés: ' + (run.autoIncline ? 'AUTO' : 'kézi'));
 };
-const manualSpeed = () => { if (run) { run.zAdjAt = run.time; run.zSince = run.time; } };
-$('btnSpUp').onclick = e => { e.stopPropagation(); if (machine.speed > 0.05) { tm.setSpeed(Math.min(MAX_SPEED, machine.speed + 0.5)); manualSpeed(); } };
-$('btnSpDn').onclick = e => { e.stopPropagation(); if (machine.speed > 1.4) { tm.setSpeed(machine.speed - 0.5); manualSpeed(); } };
 
 // ----- start / pause / finish -----
 $('btnPlay').onclick = () => {
@@ -1379,7 +1368,7 @@ setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); },
 // ----- demo panel: speed up the clock, nudge the pretend pulse -----
 if (DEMO) {
   $('demoCard').classList.remove('hidden'); $('demoFab').classList.remove('hidden');
-  const renderDemo = () => {
+  let renderDemo = () => {
     document.querySelectorAll('#demoXSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.x) === TIME_SCALE));
     $('demoHrVal').textContent = (hr.offset > 0 ? '+' : '') + hr.offset;
     $('demoState').textContent = TIME_SCALE + '× idő · pulzus ' + (hr.offset > 0 ? '+' : '') + hr.offset;
@@ -1389,6 +1378,13 @@ if (DEMO) {
   $('btnDemoClose').onclick = () => $('demoSheet').classList.add('hidden');
   document.querySelectorAll('#demoXSeg button').forEach(b => b.onclick = () => { TIME_SCALE = Number(b.dataset.x); hr.timeScale = TIME_SCALE; log('Demó: ' + TIME_SCALE + '× idő'); renderDemo(); });
   $('demoHrDn').onclick = () => { hr.offset -= 10; renderDemo(); };
+  const renderMachine = () => { const s = tm.sim; $('demoSpVal').textContent = s.running ? num(s.target) : '–'; $('demoInVal').textContent = s.running ? s.inclineTarget : '–'; ['demoSpDn', 'demoSpUp', 'demoInDn', 'demoInUp'].forEach(id => { $(id).disabled = !s.running; }); };
+  $('demoSpDn').onclick = () => { tm.press('speed', -0.5); renderMachine(); };
+  $('demoSpUp').onclick = () => { tm.press('speed', 0.5); renderMachine(); };
+  $('demoInDn').onclick = () => { tm.press('incline', -1); renderMachine(); };
+  $('demoInUp').onclick = () => { tm.press('incline', 1); renderMachine(); };
+  tm.addEventListener('data', () => { if (!$('demoSheet').classList.contains('hidden')) renderMachine(); });
+  const renderDemo0 = renderDemo; renderDemo = () => { renderDemo0(); renderMachine(); };
   $('demoHrUp').onclick = () => { hr.offset += 10; renderDemo(); };
   renderDemo();
 }

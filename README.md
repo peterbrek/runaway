@@ -6,7 +6,7 @@ Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen lá
 
 **Cím:** https://peterbrek.github.io/runaway/ (Bluefy böngészőben)
 
-Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). A demó az első oldalon vár: a **Csatlakozás a futópadhoz** gombbal csatlakozol a szimulált géphez, mintha először nyitnád meg az appot. Ha a demó címéhez hozzáírod, hogy `&running`, a szimulált gép már megy, amikor az app csatlakozik. A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
+Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). A demó az első oldalon vár: a **Csatlakozás a futópadhoz** gombbal csatlakozol a szimulált géphez, mintha először nyitnád meg az appot. Ha a demó címéhez hozzáírod, hogy `&running`, a szimulált gép már megy, amikor az app csatlakozik. A **Demó beállítások** gombbal gyorsítható az idő (1–30×), feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás, és itt vannak a szimulált futópad sebesség- és emelkedőgombjai is (a valódi gépen ezt a gép gombjaival állítod). A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
 
 **Indításkor az app rögtön csatlakozik a futópadhoz.** Ha a Bluefy már ismeri a gépet, választó nélkül csatlakozik; ha a gép nincs bekapcsolva, pár másodpercenként újra próbálja. Először (vagy ha a böngésző nem emlékszik a gépre) a **Csatlakozás a futópadhoz** gombbal kell kiválasztani a `PAFERS_…` eszközt. Amíg nincs kapcsolat, az app csak ezt a képernyőt mutatja; ha futás előtt megszakad, ide tér vissza, és újracsatlakozás után ott folytatod, ahol tartottál.
 
@@ -31,7 +31,7 @@ Futás után az app a „Mit futsz?” lépésre áll vissza.
 - **Emelkedő:** a sebesség marad (a bemelegítés utáni sebesség), az emelkedőt állítja 1 %-os lépésekben 0 és az emelkedőplafon között (ha messze a zóna alatt vagy, 2 %-kal). Ha 0 %-on is magas a pulzus, lassít, de 5 km/h alá nem. Lassú, emelkedős gyalogláshoz. Útvonalon az útvonal emelkedőjét tolja el.
 - **Mindkettő:** zóna fölött előbb az emelkedőt veszi vissza, aztán lassít; alatta előbb gyorsít a plafonig, aztán emeli az emelkedőt.
 
-Két változtatás között fél percet vár, a maximális zónában hamarabb és nagyobbat lép vissza. A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha kézzel állítasz sebességet (a gépen vagy a +/− gombbal), onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
+Két változtatás között fél percet vár, a maximális zónában hamarabb és nagyobbat lép vissza. A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha a gépen kézzel állítasz sebességet vagy emelkedőt, onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
 
 **Bemelegítés és levezetés:** a bemelegítés (3/5/10 perc, beállított sebességgel) az útvonal előtt megy, utána az app a beállított sebességre vált és indul az útvonal. A levezetés (3/5 perc) a cél után lassú sebességgel, emelkedő nélkül megy, aztán megállítja a gépet. Egyik sem számít bele az útvonal idejébe.
 
