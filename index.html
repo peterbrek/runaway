@@ -233,6 +233,8 @@
   .seg.big { display: flex; margin-top: 14px; } .seg.big button { flex: 1; padding: 13px 0; font-size: 16px; }
   #w3 .go, #w4 .go { margin-top: 18px; }
   #w2 .democard { margin-top: 14px; }
+  #badgeCard .minis { margin-right: 18px; }
+  .badgego { position: absolute; top: 12px; right: 14px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 20px; line-height: 1; }
   /* ---------- step 0: the treadmill connects by itself ---------- */
   .connring { position: relative; width: 112px; height: 112px; margin: 56px auto 0; border-radius: 50%; background: #141414; color: #6E6E6E; display: flex; align-items: center; justify-content: center; }
   .connring.busy { color: var(--neon); }
@@ -324,9 +326,12 @@
 
   <button class="opt" id="optFree"><span class="opt-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1l.75 -1.5"/><path d="M15 21v-4l-4 -3l1 -6"/><path d="M7 12v-3l5 -1l3 3l3 1"/></svg></span><span class="opt-t"><b>Szabad futás</b><span>Útvonal nélkül, ameddig akarod. Közben nézheted a sorozatot.</span></span></button>
   <button class="opt" id="optRoute" disabled><span class="opt-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19c3-6 6 2 9-4s4-7 7-9"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="6" r="1.6"/></svg></span><span class="opt-t"><b>Útvonal futása <em class="soon">hamarosan</em></b><span>Egy megosztott útvonalon, térképpel és emelkedőkkel.</span></span></button>
-  <div class="card" id="badgeCard" style="cursor:pointer">
-    <div class="row"><h2>Jelvények</h2><span class="small muted" id="hBadgeCount"></span></div>
-    <div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span class="km" id="hTotalKm">0</span><span class="muted small">km összesen a gépen</span><span style="margin-left:auto;color:var(--muted);font-size:20px">›</span></div>
+  <div class="card" id="badgeCard" style="cursor:pointer;position:relative">
+    <span class="badgego"><span id="hBadgeNew"></span>›</span>
+    <div class="row" style="align-items:flex-end">
+      <div><div class="small muted">Összesen a gépen</div><div class="bigtotal"><span id="hKm">0</span><span class="u">km</span></div></div>
+      <div class="minis"><div><b id="hRuns">0</b><span>futás</span></div><div><b id="hClimb">0</b><span>m szint</span></div></div>
+    </div>
     <div class="pbar"><i id="hBar"></i></div>
     <div class="small muted" id="hNext" style="margin-top:7px"></div>
   </div>
@@ -581,6 +586,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=24"></script>
+<script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>

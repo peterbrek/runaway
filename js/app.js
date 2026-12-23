@@ -1139,8 +1139,10 @@ function seenBadges() { return new Set(store.get('badgesSeen', [])); }
 function renderBadgeCard() {
   const ev = evaluate(allRuns()), seen = seenBadges();
   const got = ev.badges.filter(b => b.state === 'done'), nNew = got.filter(b => !seen.has(b.id)).length;
-  $('hBadgeCount').innerHTML = got.length + ' / ' + ev.badges.length + (nNew ? ` <span class="newpill">${nNew} új</span>` : '');
-  $('hTotalKm').textContent = num(ev.S.dist / 1000, ev.S.dist >= 100000 ? 0 : 1);
+  $('hBadgeNew').innerHTML = nNew ? `<span class="newpill">${nNew} új</span>` : '';
+  $('hKm').textContent = num(ev.S.dist / 1000, ev.S.dist >= 100000 ? 0 : 1);
+  $('hRuns').textContent = ev.S.count;
+  $('hClimb').textContent = thousands(ev.S.climb);
   $('hBar').style.width = ev.nextDist ? (ev.nextDist.progress * 100).toFixed(1) + '%' : '100%';
   $('hNext').textContent = !ev.S.count ? 'Még nincs futásod. Az első jelvény 10 km-nél jár.' : ev.nextDist ? 'Következő jelvény: ' + ev.nextDist.badge.title + ' · ' + ev.nextDist.left : 'Minden táv-jelvény megvan.';
 }
