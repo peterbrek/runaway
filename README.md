@@ -26,12 +26,12 @@ Futás után az app a „Mit futsz?” lépésre áll vissza.
 
 **Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
 
-**Zónatartás** (Z2 / Z3 / Z4), háromféleképpen (**Mivel:**):
+**Zónatartás** (Könnyű / Közepes / Erős), háromféleképpen (**Mivel:**, a Beállításokban):
 - **Sebesség:** ha a pulzus kb. 15 másodpercig a zóna fölött van, az app 0,5 km/h-val lassít, ha alatta, gyorsít. 5 km/h alá nem lassít, a sebességplafon fölé nem gyorsít; ha 5 km/h-n is magas a pulzus, az emelkedőt veszi vissza.
 - **Emelkedő:** a sebesség marad (a bemelegítés utáni sebesség), az emelkedőt állítja 1 %-os lépésekben 0 és az emelkedőplafon között (ha messze a zóna alatt vagy, 2 %-kal). Ha 0 %-on is magas a pulzus, lassít, de 5 km/h alá nem. Lassú, emelkedős gyalogláshoz. Útvonalon az útvonal emelkedőjét tolja el.
 - **Mindkettő:** zóna fölött előbb az emelkedőt veszi vissza, aztán lassít; alatta előbb gyorsít a plafonig, aztán emeli az emelkedőt.
 
-Két változtatás között fél percet vár, Z5-ben hamarabb és nagyobbat lép vissza. A zónák a max. pulzusból számolódnak (Z1 50–60 %, Z2 60–70 %, Z3 70–80 %, Z4 80–90 %, Z5 90–100 %). Ha kézzel állítasz sebességet (a gépen vagy a +/− gombbal), onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
+Két változtatás között fél percet vár, a maximális zónában hamarabb és nagyobbat lép vissza. A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha kézzel állítasz sebességet (a gépen vagy a +/− gombbal), onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
 
 **Bemelegítés és levezetés:** a bemelegítés (3/5/10 perc, beállított sebességgel) az útvonal előtt megy, utána az app a beállított sebességre vált és indul az útvonal. A levezetés (3/5 perc) a cél után lassú sebességgel, emelkedő nélkül megy, aztán megállítja a gépet. Egyik sem számít bele az útvonal idejébe.
 
