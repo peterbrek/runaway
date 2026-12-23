@@ -61,7 +61,42 @@ function show(id) {
   if (id === 'run' && map) setTimeout(() => map.invalidateSize(), 50);
 }
 
-// ================= HOME =================
+// ================= HOME: a start wizard =================
+// 1 connect the treadmill and the strap, 2 free run or route (route: later), 3 zone hold, 4 warm-up and start
+let wstep = 1;
+function goStep(n) {
+  wstep = n;
+  ['w1', 'w2', 'w3', 'w4'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== n));
+  [...$('wDots').children].forEach((d, i) => d.classList.toggle('on', i < n));
+  const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y));
+  wizardUI();
+}
+const hrUsable = () => hr.state === 'connected' || hr.state === 'lost';
+function wizardUI() {
+  const on = tm.state === 'connected';
+  $('w1Next').disabled = !on;
+  $('w1Next').textContent = !on || hrUsable() ? 'Tovább' : 'Tovább pulzusmérő nélkül';
+  $('w1Hint').textContent = on ? '' : 'Előbb csatlakozz a futópadhoz.';
+  $('btnFree').disabled = !on;
+  $('w4Hint').textContent = on ? 'A gomb megnyomása után elindul a futópad.' : 'A futópad nincs csatlakoztatva. Menj vissza a csatlakozáshoz.';
+  // zone hold needs the strap
+  const z = cfg.zone > 0, usable = hrUsable();
+  document.querySelectorAll('#zoneYN button').forEach(b => { b.classList.toggle('on', (b.dataset.yn === '1') === (z && usable)); b.disabled = b.dataset.yn === '1' && !usable; });
+  $('zoneNoHr').classList.toggle('hidden', usable);
+  $('zoneCard').classList.toggle('hidden', !(z && usable));
+}
+$('w1Next').onclick = () => goStep(2);
+$('w2Back').onclick = () => goStep(1);
+$('optFree').onclick = () => goStep(3);
+$('w3Back').onclick = () => goStep(2);
+$('w3Next').onclick = () => goStep(4);
+$('w4Back').onclick = () => goStep(3);
+$('zoneToHr').onclick = () => goStep(1);
+document.querySelectorAll('#zoneYN button').forEach(b => b.onclick = () => {
+  if (b.dataset.yn === '1') cfg.zone = cfg.lastZone || 2;
+  else { if (cfg.zone) cfg.lastZone = cfg.zone; cfg.zone = 0; }
+  saveCfg();
+});
 function setConnUI() {
   const st = tm.state;
   const txt = st === 'connected' ? (tm.device && tm.device.name || 'Futópad') + ' · kapcsolódva' : st === 'connecting' ? 'Csatlakozás…' : st === 'lost' ? 'Újracsatlakozás…' : 'Nincs futópad';
@@ -77,7 +112,7 @@ function setConnUI() {
   $('tmText').classList.toggle('hidden', !$('tmText').textContent);
   renderTmButtons();
   $('btnGo').disabled = !(route && !route.free && st === 'connected');
-  $('btnFree').disabled = st !== 'connected';
+  wizardUI();
   $('homeHint').textContent = !route ? 'Válassz útvonalat az Útvonalak gombbal.' : st !== 'connected' ? 'Indulás előtt csatlakozz a futópadhoz.' : '';
   $('lostBanner').classList.toggle('hidden', !(run && st === 'lost'));
   if (markerEl) markerEl.classList.toggle('lost', st === 'lost');
@@ -137,7 +172,7 @@ async function renderHrButtons() {
   else { b.textContent = 'Csatlakozás a pulzusmérőhöz'; b.disabled = !hr.available; b.onclick = () => { try { hr.pick().catch(e => log('Pulzusmérő választás: ' + errText(e))); } catch (e) { log('Pulzusmérő választás: ' + errText(e)); } }; }
   box.appendChild(b);
 }
-hr.addEventListener('state', setHrUI);
+hr.addEventListener('state', () => { setHrUI(); renderSettings(); });
 hr.addEventListener('hr', () => { setHrLive(); if (run && !run.finished) renderHr(); });
 
 // ----- settings: zone hold, warm-up, cool-down -----
@@ -165,13 +200,15 @@ function renderSettings() {
   $('warmOpts').classList.toggle('hidden', !cfg.warm);
   $('coolOpts').classList.toggle('hidden', !cfg.cool);
   $('wsVal').textContent = num(cfg.warmSpeed); $('rsVal').textContent = num(cfg.runSpeed); $('csVal').textContent = num(cfg.coolSpeed);
-  $('freeZone').textContent = cfg.zone ? 'Z' + cfg.zone + ' · ' + b[cfg.zone - 1] + '–' + b[cfg.zone] + ' bpm' : 'zónatartás nélkül';
-  $('freeNote').textContent = (cfg.warm ? cfg.warm + ' perc bemelegítés, utána ' : 'Útvonal nélkül, ')
-    + (cfg.zone ? 'a Z' + cfg.zone + ' zónában tart, amíg azt nem mondod, hogy végeztél.' : 'te állítod a sebességet, amíg azt nem mondod, hogy végeztél.')
-    + (cfg.cool ? ' Utána ' + cfg.cool + ' perc levezetés, és megáll a gép.' : ' Utána megáll a gép.');
+  const zoneOn = cfg.zone > 0 && hrUsable(), by = { speed: 'sebességgel', incline: 'emelkedővel', both: 'sebességgel és emelkedővel' }[cfg.zoneBy];
+  $('freeNote').textContent = 'Szabad futás · ' + (zoneOn ? 'Z' + cfg.zone + ' (' + b[cfg.zone - 1] + '–' + b[cfg.zone] + ' bpm), ' + by : 'zónatartás nélkül, a sebességet te állítod') + '.'
+    + (cfg.warm ? ' Először ' + cfg.warm + ' perc bemelegítés ' + num(cfg.warmSpeed) + ' km/h-val, utána ' + num(cfg.runSpeed) + ' km/h.' : ' Bemelegítés nélkül, ' + num(cfg.runSpeed) + ' km/h-val indul.')
+    + ' Amikor végeztél, a Végeztem gombbal jelezd' + (cfg.cool ? ', utána ' + cfg.cool + ' perc levezetés, és megáll a gép.' : ', és megáll a gép.');
+  $('btnFree').textContent = cfg.warm ? 'Indulás · bemelegítés' : 'Indulás';
+  if (typeof wizardUI === 'function' && $('w1Next')) wizardUI();
 }
 const clampStep = (v, d, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v + d)) * 10) / 10;
-document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => { cfg.zone = Number(b.dataset.z); saveCfg(); });
+document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => { cfg.zone = cfg.lastZone = Number(b.dataset.z); saveCfg(); });
 document.querySelectorAll('#warmSeg button').forEach(b => b.onclick = () => { cfg.warm = Number(b.dataset.v); saveCfg(); });
 document.querySelectorAll('#coolSeg button').forEach(b => b.onclick = () => { cfg.cool = Number(b.dataset.v); saveCfg(); });
 $('maxDn').onclick = () => { cfg.maxHr = clampStep(cfg.maxHr, -1, 130, 220); saveCfg(); };
@@ -627,9 +664,9 @@ function newRun() {
     autoIncline: mode > 0, lastInclineSent: null, lastInclineAt: 0, prevMachineIncline: null, lostAt: 0, lostSpeed: 0, everMoved: false,
     // warm-up before the route; the route's time and distance start after it
     phase: cfg.warm > 0 ? 'warm' : 'run', warmLeft: cfg.warm * 60, warmSpeed: cfg.warmSpeed, runSpeed: cfg.runSpeed, started: false,
-    needRunSpeed: cfg.warm > 0 || cfg.zone > 0,
+    needRunSpeed: cfg.warm > 0 || (cfg.zone > 0 && hrUsable()),
     // pulse and zone hold
-    hrSum: 0, hrTime: 0, hrMax: 0, zt: [0, 0, 0, 0, 0, 0], zone: cfg.zone, zoneOn: cfg.zone > 0,
+    hrSum: 0, hrTime: 0, hrMax: 0, zt: [0, 0, 0, 0, 0, 0], zone: hrUsable() ? cfg.zone : 0, zoneOn: cfg.zone > 0 && hrUsable(),
     zoneBy: cfg.zoneBy, zDir: 0, zSince: 0, zAdjAt: 0, zDown: 0, zUp: 0, zMin: null, zMax: null, zIMin: null, zIMax: null, inclineAdj: 0, spFallback: 0 };
 }
 function startRun(resumeData) {
@@ -660,7 +697,11 @@ function startFreeRun(resumeData) {
   startRun(resumeData);
 }
 function restoreRoute() { if (freeSaved !== undefined) { route = freeSaved; freeSaved = undefined; } }
-$('btnFree').onclick = () => startFreeRun();
+$('btnFree').onclick = () => {
+  if (!tm.connected) return;
+  startFreeRun();
+  if (machine.speed <= 0.05) { tm.start(); log('Futópad indítása (szabad futás)'); }
+};
 $('btnEnd').onclick = () => {
   if (!run || run.finished) return;
   if (run.everMoved) finishRun(false); else abandonRun();
@@ -678,7 +719,7 @@ function abandonRun() {
   if (tm.connected && machine.speed > 0.05) tm.stop();
   run = null; store.del('current'); keepAwake(false);
   restoreRoute();
-  show('home'); setConnUI(); renderRouteCard();
+  show('home'); goStep(tm.connected ? 2 : 1); setConnUI(); renderRouteCard();
   toast('Futás megszakítva');
 }
 // ----- record ghost: where your best run on this route was at the same time -----
@@ -1019,7 +1060,7 @@ function showDone(rec) {
   }, 60);
   keepAwake(false);
 }
-$('btnDone').onclick = () => { run = null; shownRun = null; restoreRoute(); show('home'); setConnUI(); renderRouteCard(); renderBadgeCard(); };
+$('btnDone').onclick = () => { run = null; shownRun = null; restoreRoute(); show('home'); goStep(tm.connected ? 2 : 1); setConnUI(); renderRouteCard(); renderBadgeCard(); };
 $('btnDoneStop').onclick = () => { cool = null; tm.stop(); };
 $('dNewWrap').onclick = () => openBadges('done');
 
@@ -1258,6 +1299,7 @@ const DEMO_GPX = DEMO && /^[\w\-/]+\.gpx$/.test(params.get('gpx') || '') ? param
   : routeSrc ? loadRoute(routeSrc, true) : Promise.resolve(false)).then(ok => {
   if (!ok) { route = null; routeSrc = null; store.del('routeSrc'); renderRouteCard(); setConnUI(); }
 }).then(checkResume);
+goStep(1);
 setConnUI();
 renderSettings();
 setHrUI();

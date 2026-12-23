@@ -6,16 +6,20 @@ Futós app a BH futópadhoz: megosztott GPX-útvonalakon futsz, a térképen lá
 
 **Cím:** https://peterbrek.github.io/runaway/ (Bluefy böngészőben)
 
-Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt, a Margitszigeti futókörrel). A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
+Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **https://peterbrek.github.io/runaway/demo/** (szimulált gép és pánt). A **Demó beállítások** gombbal gyorsítható az idő (1–30×), és feljebb vagy lejjebb tolható a szimulált pulzus, hogy látszódjon a zónatartás. A demó futásai külön tárolódnak, nem kerülnek a táblázatba.
 
-1. **Csatlakozás** → válaszd a `PAFERS_…` eszközt. Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik.
-2. **Útvonalak:** a Google Drive-mappád GPX-fájljai, vagy egy GPX a telefonról.
-3. Emelkedő-követés: Ki / 50 % / 100 %.
-4. **Indulás**, majd a Start gomb elindítja a futópadot. A szünet a gépet is megállítja; befejezéshez tartsd lenyomva.
+Az app lépésről lépésre vezet végig az indításon:
 
-**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A kezdőképernyőn a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
+1. **Csatlakozás:** a futópad (`PAFERS_…`) és a pulzusmérő. Legközelebb a **Gyors újracsatlakozás** gomb választó nélkül csatlakozik. Pulzusmérő nélkül is tovább lehet menni (**Tovább pulzusmérő nélkül**), akkor nincs zónatartás.
+2. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
+3. **Zónatartás:** Igen vagy Nem. Igennél: melyik zóna (Z2/Z3/Z4), mivel tartsa (sebesség / emelkedő / mindkettő), max. pulzus és plafon. Az utoljára választott zónát megjegyzi.
+4. **Bemelegítés:** hossza és sebessége, a futósebesség, a levezetés. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
 
-**Zónatartás** (Ki / Z2 / Z3 / Z4), háromféleképpen (**Mivel:**):
+Futás után az app a 2. lépésre áll vissza (ha a futópad még csatlakozva van).
+
+**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). Az 1. lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
+
+**Zónatartás** (Z2 / Z3 / Z4), háromféleképpen (**Mivel:**):
 - **Sebesség:** ha a pulzus kb. 15 másodpercig a zóna fölött van, az app 0,5 km/h-val lassít, ha alatta, gyorsít. 5 km/h alá nem lassít, a sebességplafon fölé nem gyorsít; ha 5 km/h-n is magas a pulzus, az emelkedőt veszi vissza.
 - **Emelkedő:** a sebesség marad (a bemelegítés utáni sebesség), az emelkedőt állítja 1 %-os lépésekben 0 és az emelkedőplafon között (ha messze a zóna alatt vagy, 2 %-kal). Ha 0 %-on is magas a pulzus, lassít, de 5 km/h alá nem. Lassú, emelkedős gyalogláshoz. Útvonalon az útvonal emelkedőjét tolja el.
 - **Mindkettő:** zóna fölött előbb az emelkedőt veszi vissza, aztán lassít; alatta előbb gyorsít a plafonig, aztán emeli az emelkedőt.
