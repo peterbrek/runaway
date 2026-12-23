@@ -113,7 +113,7 @@ function setConnUI() {
     : st === 'connected' ? '<b>Kapcsolódva</b>' + esc(nm)
     : st === 'connecting' ? '<b>Csatlakozás…</b>' + esc(nm) + '. Ha a gép nincs bekapcsolva, kapcsold be, és magától csatlakozik.'
     : st === 'lost' ? '<b>Keresem a futópadot</b>Kapcsold be a gépet, pár másodpercenként újra próbálom.'
-    : autoTried ? '<b>Válaszd ki a futópadot</b>Kapcsold be a gépet, aztán koppints a gombra, és válaszd a PAFERS_… eszközt. Legközelebb magától csatlakozik.' : '<b>Csatlakozás…</b>';
+    : autoTried ? '' : '<b>Csatlakozás…</b>';   // the first time: only the connect button
   $('connRing').className = 'connring' + (st === 'connected' ? ' on' : st === 'connecting' || st === 'lost' ? ' busy' : '');
   renderTmButtons();
   $('btnGo').disabled = !(route && !route.free && st === 'connected');
@@ -1362,7 +1362,7 @@ window.addEventListener('online', () => syncRuns());
 setInterval(() => { if (!syncing && pendingRuns().length && !run) syncRuns(); }, 120000);
 // ----- demo panel: speed up the clock, nudge the pretend pulse -----
 if (DEMO) {
-  $('demoCard').classList.remove('hidden'); $('demoFab').classList.remove('hidden'); $('w1Demo').classList.remove('hidden');
+  $('demoCard').classList.remove('hidden'); $('demoFab').classList.remove('hidden');
   const renderDemo = () => {
     document.querySelectorAll('#demoXSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.x) === TIME_SCALE));
     $('demoHrVal').textContent = (hr.offset > 0 ? '+' : '') + hr.offset;
