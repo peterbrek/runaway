@@ -1,6 +1,6 @@
 // Runaway – badges, personal records and route records, all worked out from the run history.
 // A run: { id, at, routeId, routeName, mode, dist (m), time (s), climb (m), completed, total (m), splits: [s per km] }
-export const NEON = '#E5252E', BLUE = '#5BB8FF', PURPLE = '#B892FF', ORANGE = '#FF8A3D';
+export const NEON = '#D4FF3F', BLUE = '#5BB8FF', PURPLE = '#B892FF', ORANGE = '#FF8A3D';
 const DAY = 86400000;
 const MIN_RUN = 1000; // a "run" for streaks and monthly counts: at least 1 km
 

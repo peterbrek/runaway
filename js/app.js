@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my220t65';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my220t65';
-import { Cloud } from './cloud.js?v=my220t65';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my220t65';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my220t65';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my23ed4y';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my23ed4y';
+import { Cloud } from './cloud.js?v=my23ed4y';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my23ed4y';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my23ed4y';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -758,7 +758,7 @@ function buildProfile() {
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
     <defs><clipPath id="doneClip"><rect id="doneRect" x="0" y="0" width="0" height="${H}"/></clipPath></defs>
     <polygon points="0,${H} ${pts} ${W},${H}" fill="#242424"/>
-    <polygon points="0,${H} ${pts} ${W},${H}" fill="#E5252E" clip-path="url(#doneClip)"/>
+    <polygon points="0,${H} ${pts} ${W},${H}" fill="#D4FF3F" clip-path="url(#doneClip)"/>
     <line id="profLine" x1="0" y1="0" x2="0" y2="${H}" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
