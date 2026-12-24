@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=10';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=13';
-import { Cloud } from './cloud.js?v=10';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=10';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=14';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my1qqq03';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my1qqq03';
+import { Cloud } from './cloud.js?v=my1qqq03';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my1qqq03';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my1qqq03';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -63,7 +63,41 @@ function show(id) {
   // a new screen starts at its top, but 1 px down if the page was scrolled, so a hidden browser bar stays hidden
   if (id !== 'run') { const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y)); }
   if (id === 'run' && map) setTimeout(() => map.invalidateSize(), 50);
+  if ((id === 'home' || id === 'settings') && updatePending) setTimeout(() => checkUpdate('vissza a kezdőlapra'), 400);
 }
+
+// ================= ALWAYS THE NEWEST VERSION =================
+// version.json holds the latest release (tools/kiadas.mjs writes it); the page knows its own from the meta tag.
+// At start-up (before connecting) and after a minute in the background the app compares the two, and if a newer
+// release is up it reloads with it. Never during a run, a cool-down or on the finish screen: then it waits for home.
+const BUILD = (document.querySelector('meta[name="runaway-build"]') || {}).content || '';
+let updatePending = null, hiddenAt = 0;
+async function newestBuild() {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3000);
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) return null;
+    const j = await r.json(); return j && j.v ? String(j.v) : null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+const canReload = () => !run && !cool && ($('home').classList.contains('hidden') === false || $('settings').classList.contains('hidden') === false);
+async function checkUpdate(why) {
+  if (!BUILD || BUILD === 'dev') return false;
+  const v = await newestBuild();
+  if (!v || v === BUILD) { updatePending = null; return false; }
+  let tried = null; try { tried = sessionStorage.getItem('rwUpdTo'); } catch (e) { }
+  if (tried === v) return false; // already tried once: no reload loop if the server is still catching up
+  if (!canReload()) { if (updatePending !== v) log('Új változat van fent (' + v + '), a futás után tölti be'); updatePending = v; return false; }
+  log('Új változat (' + why + '): ' + BUILD + ' → ' + v + ', újratöltés');
+  try { sessionStorage.setItem('rwUpdTo', v); } catch (e) { }
+  const u = new URL(location.href); u.searchParams.set('u', v); // a new address, so no cache can serve the old page
+  location.replace(u.toString());
+  return true;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 60000) checkUpdate('visszatérés a háttérből');
+});
 
 // ================= HOME: a start wizard =================
 // before the wizard (w1): the treadmill connects by itself; the home shows w1 whenever it is not connected.
@@ -1044,7 +1078,7 @@ function coolTick(d, now) {
   const dt = cool.last ? Math.min((now - cool.last) / 1000, 3) * TIME_SCALE : 0;
   cool.last = now; cool.left -= dt;
   $('dRunText').textContent = 'Levezetés · ' + clock(Math.max(0, cool.left)) + ' · ' + num(cool.speed) + ' km/h';
-  if (cool.left <= 0) { cool = null; tm.stop(); toast('Levezetés kész, a gép megáll'); log('Levezetés kész'); }
+  if (cool.left <= 0) { cool = null; tm.stop(); toast('Levezetés kész, a gép megáll'); log('Levezetés kész'); if (updatePending) setTimeout(() => checkUpdate('levezetés vége'), 400); }
 }
 
 // ================= DONE =================
@@ -1345,7 +1379,7 @@ $('btnCopyLog').onclick = async () => {
 
 // ================= START-UP =================
 $('btnGo').onclick = () => { if (route && tm.connected) startRun(); };
-log('Runaway indul' + (DEMO ? ' (demó, ' + TIME_SCALE + '× idő)' : '') + ' · ' + navigator.userAgent);
+log('Runaway indul · változat ' + BUILD + (DEMO ? ' (demó, ' + TIME_SCALE + '× idő)' : '') + ' · ' + navigator.userAgent);
 takeLinkFromAddress();
 migrateRuns();
 setMode(mode);
@@ -1358,7 +1392,9 @@ const DEMO_GPX = DEMO && /^[\w\-/]+\.gpx$/.test(params.get('gpx') || '') ? param
 store.del('current'); // left by an older version
 goStep(2);
 setConnUI();
-autoConnect();
+// the newest version first, then the treadmill (a reload would cut the link)
+checkUpdate('indulás').then(reloading => { if (!reloading) autoConnect(); });
+try { const t = sessionStorage.getItem('rwUpdTo'); if (t && t === BUILD) { sessionStorage.removeItem('rwUpdTo'); setTimeout(() => toast('Frissítve a legújabb változatra'), 600); } } catch (e) { }
 renderSettings();
 setHrUI();
 renderBadgeCard();
@@ -1388,4 +1424,4 @@ if (DEMO) {
   $('demoHrUp').onclick = () => { hr.offset += 10; renderDemo(); };
   renderDemo();
 }
-if (DEMO) window.__runaway = { tm, hr, cloud, get cfg() { return cfg; }, get run() { return run; }, get route() { return route; }, get lib() { return lib; }, store };
+if (DEMO) window.__runaway = { tm, hr, cloud, get cfg() { return cfg; }, get run() { return run; }, get route() { return route; }, get lib() { return lib; }, store, checkUpdate, get updatePending() { return updatePending; } };

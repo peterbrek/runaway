@@ -48,6 +48,16 @@ Felépítés: `js/treadmill.js` (Pafers Bluetooth-protokoll), `js/hr.js` (Blueto
 Térkép: vektoros OpenStreetMap-csempék a tiles.versatiles.org-ról (nem kell hozzá kulcs), MapLibre rajzolja, ezért retina kijelzőn is éles. A stílus a `terkep-stilus/sotet.json` (sötét, fekete-fehér, magyar nevek), a `tools/terkep-stilus.mjs` generálja. Ha a telefon nem tud WebGL-t, vagy a stílus nem töltődik be, az app az OpenStreetMap saját képcsempéire vált (próbához: `?raster`).
 
 
+## Frissítés
+
+Az app mindig a legújabb változattal fut:
+- **Induláskor** először megnézi, van-e újabb változat fent. Ha van, azzal töltődik be, és csak utána csatlakozik a futópadhoz.
+- **Háttérből visszatérve:** ha a Bluefy legalább egy percig a háttérben volt, és közben új változat került fel, újratölt.
+- **Futás közben soha:** futás, levezetés vagy az eredmény képernyő alatt nem tölt újra, hanem megvárja, amíg visszajössz a kezdőlapra.
+- Frissítés után egy pillanatra ez látszik: „Frissítve a legújabb változatra”. A Hibakeresés első sora mutatja, melyik változat fut.
+
+Ehhez a `version.json` tartalmazza a legutóbbi kiadás azonosítóját. **Feltöltés előtt mindig futtasd: `node tools/kiadas.mjs`.** Ez új azonosítót ír a `version.json`-ba és az `index.html`-be, és minden saját JS-fájl hivatkozását erre állítja, így a böngésző biztosan az új fájlokat tölti le.
+
 ## Google Drive és táblázat
 
 Az útvonalak egy Drive-mappából jönnek, a futások egy Google-táblázatba kerülnek. Ehhez egyszer be kell állítani egy kis Google-szkriptet, ugyanúgy, mint a Fonalnál.
