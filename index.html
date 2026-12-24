@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my23ed4y">
+<meta name="runaway-build" content="my24smkv">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -234,6 +234,10 @@
   .seg.big { display: flex; margin-top: 14px; } .seg.big button { flex: 1; padding: 13px 0; font-size: 16px; }
   #w3 .go, #w4 .go { margin-top: 18px; }
   #w2 .democard { margin-top: 14px; }
+  #w2 { padding-top: 10px; }
+  /* the connect screen: the ring, its text and the button in the middle of the screen */
+  #w1 { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-top: 20px; }
+  #w1 .connring { margin: 0 auto; }
   #badgeCard .minis { margin-right: 18px; }
   .gear { padding: 4px; margin: -4px -4px -4px 0; background: transparent; color: #9A9A9A; display: flex; }
   #settings { min-height: calc(100dvh + 2px); padding: calc(var(--sat) + 10px) 18px calc(var(--sab) + 30px); display: block; }
@@ -330,14 +334,12 @@
   <div class="wdots" id="wDots" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <div class="wstep" id="w1">
-  <h1>Futópad</h1>
   <div class="connring" id="connRing"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 18.5h14"/><path d="M2.5 18.5v-1.5"/><path d="M16.5 18.5L19 6.5"/><path d="M16 6.5h5"/><path d="M4.5 21h11"/><circle cx="11" cy="4.5" r="1.3"/><path d="M8 15l1.8-2.2l-.6-3.3l2.6 1.6l2 .4"/><path d="M9.2 9.5l-2.2 1.3"/><path d="M10.4 13l1.6 1.8v2.2"/></svg></div>
   <div class="conntext" id="tmText"></div>
   <div class="btns conn-btns" id="tmBtns"></div>
   </div>
 
   <div class="wstep hidden" id="w2">
-  <h1>Mit futsz?</h1>
   <div class="card democard hidden" id="demoCard">
     <div class="row"><h2>Demó · szimulált futópad és pulzusmérő</h2></div>
     <div class="note" style="margin-top:6px">Futópad és pánt nélkül próbálhatod ki: a PAFERS_DEMO futópadhoz az első oldalon csatlakoztál, a Polar H7 DEMO pulzusmérő a Zónatartás lépésnél jön. A demó futásai nem kerülnek a táblázatba.</div>
@@ -623,6 +625,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my23ed4y"></script>
+<script type="module" src="js/app.js?v=my24smkv"></script>
 </body>
 </html>
