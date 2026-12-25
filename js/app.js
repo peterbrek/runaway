@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2s3ria';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2s3ria';
-import { Cloud } from './cloud.js?v=my2s3ria';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2s3ria';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2s3ria';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2sjwzj';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2sjwzj';
+import { Cloud } from './cloud.js?v=my2sjwzj';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2sjwzj';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2sjwzj';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -197,7 +197,7 @@ function setHrUI() {
     : st === 'connecting' ? '<b>Csatlakozás…</b>'
     : st === 'lost' ? '<b>Keresem a pulzusmérőt…</b>'
     : hrTried ? '' : '<b>Csatlakozás…</b>';
-  $('hrRing').className = 'connring sm' + (on ? ' on' : st === 'connecting' || st === 'lost' || (hr.available && !hrTried) ? ' busy' : '');
+  $('hrRing').className = 'connring' + (on ? ' on' : st === 'connecting' || st === 'lost' || (hr.available && !hrTried) ? ' busy' : '');
   renderHrButtons();
   setHrLive();
 }
