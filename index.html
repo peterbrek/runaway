@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my3193en">
+<meta name="runaway-build" content="my31srz3">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -283,20 +283,21 @@
   .reward { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px 0 22px; text-align: center; }
   .rw-stage { --rc: var(--neon); position: relative; width: 230px; height: 230px; display: flex; align-items: center; justify-content: center; }
   .rw-float { width: 100%; height: 100%; animation: rwfloat 4.5s ease-in-out infinite; }
-  .rw-medal { width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 14px 22px rgba(0,0,0,.55)); }
-  .rw-rays { position: absolute; inset: -72px; border-radius: 50%; opacity: 0; transition: opacity .5s; background: repeating-conic-gradient(var(--rc) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, rgba(0,0,0,.34) 28%, transparent 68%); mask: radial-gradient(circle, rgba(0,0,0,.34) 28%, transparent 68%); animation: rwturn 26s linear infinite; }
+  .rw-pop { width: 100%; height: 100%; opacity: .01; will-change: transform, opacity; perspective: 760px; }
+  .rw-medal { width: 100%; height: 100%; will-change: transform; }
+  .rw-rays { position: absolute; left: -72px; top: -72px; width: 374px; height: 374px; opacity: 0; will-change: transform, opacity; transition: opacity .5s; animation: rwturn 26s linear infinite; }
   .rw-stage.lit .rw-rays { opacity: 1; }
-  .rw-ring { position: absolute; inset: 24px; border-radius: 50%; border: 0 solid var(--rc); opacity: 0; pointer-events: none; }
+  .rw-ring { position: absolute; inset: 24px; border-radius: 50%; border: 4px solid var(--rc); opacity: 0; will-change: transform, opacity; pointer-events: none; }
   .rw-bits { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; } .rw-bits i { position: absolute; display: block; }
-  .rw-shine { transform: skewX(-18deg); animation: rwshine 4.2s ease-in-out 1.6s infinite; }
+  .rw-shine { transform: skewX(-18deg); } .rw-stage.rest .rw-shine { animation: rwshine 4.2s ease-in-out .1s infinite; }
   .rw-k { margin-top: 30px; font-size: 13px; font-weight: 700; letter-spacing: .4px; color: var(--neon); min-height: 17px; }
   .rw-t { margin-top: 4px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 50px; line-height: 1; min-height: 50px; }
   .rw-s { margin-top: 6px; font-size: 15px; color: #BDBDBD; min-height: 20px; }
   .rw-dots { margin-top: 14px; min-height: 7px; display: flex; gap: 7px; } .rw-dots i { width: 7px; height: 7px; border-radius: 50%; background: #333; transition: background .3s; } .rw-dots i.on { background: var(--neon); }
   @keyframes rwturn { to { transform: rotate(360deg); } }
   @keyframes rwfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-  @keyframes rwshine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(110px) skewX(-18deg); } }
-  @media (prefers-reduced-motion: reduce) { .rw-rays, .rw-float, .rw-shine { animation: none; } }
+  @keyframes rwshine { 0%, 4% { transform: translateX(0) skewX(-18deg); } 32%, 100% { transform: translateX(110px) skewX(-18deg); } }
+  @media (prefers-reduced-motion: reduce) { .rw-rays, .rw-float, .rw-stage.rest .rw-shine { animation: none; } }
   #done.free #dBadge, #done.free #dTime, #done.free #dCompare, #done.free #dRunning, #done.free #dHrWrap, #done.free .done-stats .stat:first-child { display: none !important; }
   #done.free .done-stats { grid-template-columns: 1fr 1fr 1fr; }
   #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 130px; max-height: 210px; }
@@ -542,7 +543,7 @@
 <!-- ================= DONE ================= -->
 <section id="done" class="screen hidden">
   <div class="reward" id="reward">
-    <div class="rw-stage" id="rwStage"><div class="rw-rays" id="rwRays"></div><div class="rw-ring" id="rwRing"></div><div class="rw-float"><div class="rw-medal" id="rwMedal"></div></div><div class="rw-bits" id="rwBits"></div></div>
+    <div class="rw-stage" id="rwStage"><canvas class="rw-rays" id="rwRays"></canvas><div class="rw-ring" id="rwRing"></div><div class="rw-float"><div class="rw-pop" id="rwPop"><div class="rw-medal" id="rwMedal"></div></div></div><div class="rw-bits" id="rwBits"></div></div>
     <div class="rw-k" id="rwK"></div><div class="rw-t" id="rwT"></div><div class="rw-s" id="rwS"></div><div class="rw-dots" id="rwDots"></div>
   </div>
   <div class="muted small" id="dHead"><span id="dWhen"></span><span id="dSaved"></span></div>
@@ -681,6 +682,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my3193en"></script>
+<script type="module" src="js/app.js?v=my31srz3"></script>
 </body>
 </html>

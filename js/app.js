@@ -1,11 +1,11 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my3193en';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my3193en';
-import { Cloud } from './cloud.js?v=my3193en';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my3193en';
-import { Reward, medalOfTheDay } from './reward.js?v=my3193en';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my3193en';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my31srz3';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my31srz3';
+import { Cloud } from './cloud.js?v=my31srz3';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my31srz3';
+import { Reward, medalOfTheDay } from './reward.js?v=my31srz3';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my31srz3';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -1151,7 +1151,7 @@ function renderPulse(rec, p) {
   $(p + 'ZTime').innerHTML = zt.map((x, i) => x > 0 ? `<i style="width:${(x / tot * 100).toFixed(1)}%;background:${ZONE_COLOURS[i + 1]}"></i>` : '').join('');
   $(p + 'ZLeg').innerHTML = zt.map((x, i) => x >= 1 ? `<span><i style="background:${ZONE_COLOURS[i + 1]}"></i>${zn(i + 1)} ${clock(x)}</span>` : '').join('');
 }
-const reward = new Reward({ stage: $('rwStage'), medal: $('rwMedal'), rays: $('rwRays'), ring: $('rwRing'), bits: $('rwBits'), kicker: $('rwK'), title: $('rwT'), sub: $('rwS'), dots: $('rwDots') });
+const reward = new Reward({ stage: $('rwStage'), pop: $('rwPop'), medal: $('rwMedal'), rays: $('rwRays'), ring: $('rwRing'), bits: $('rwBits'), kicker: $('rwK'), title: $('rwT'), sub: $('rwS'), dots: $('rwDots') });
 let rewardIsBadge = false;
 // a route: the whole finish screen. A free walk or run: only the second screen, with the badges and splits.
 function showDone(rec) {
