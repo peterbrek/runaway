@@ -25,7 +25,7 @@ Futás után az app a programválasztóra áll vissza.
 
 **A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: a Zónatartás oldal alján az **Összekötés**, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). Ugyanott látszik, hogy össze van-e kötve.
 
-**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus az idő mellett látszik, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
+**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a sebesség és az emelkedő mellett látszik, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
 
 **Zónatartás** (Könnyű / Közepes / Erős). Ha a pulzus kb. 15 másodpercig a zónán kívül van, az app állít egyet, és fél percet vár. Hogy mit állít, a programtól függ:
 
@@ -40,6 +40,8 @@ Ha az egyik már nem mehet tovább (pl. sétánál 12 % az emelkedő), a másika
 A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha a gépen kézzel állítasz sebességet vagy emelkedőt, onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
 
 **Bemelegítés és levezetés:** a bemelegítés 3/5/10 perc, utána az app a futó- vagy sétatempóra vált, és indul az edzés. A levezetés 3/5 perc lassú sebességgel, emelkedő nélkül, aztán megállítja a gépet. Egyik sem számít bele az edzés idejébe és távjába.
+
+**Futás közbeni képernyő (szabad séta és futás):** felül a sebesség, az emelkedő és (ha van adat) a pulzus, alatta a zónatartás blokkja, alatta a megtett táv és az idő, mind külön dobozban. Amikor az app állít valamit, az a doboz színes keretet kap, és a zónatartás blokkja kiírja, mit és miért; különben azt mutatja, mennyi időt voltál a zónában. Bemelegítés alatt az idő helyén a visszaszámlálás megy. Az útvonal futásának képernyője más (térképpel), az később készül el.
 
 **Szünet:** ha megállítod a gépet (az appban vagy a gépen), és újraindítod, az app visszaáll a szünet előtti sebességre és emelkedőre. Szünet közben a képernyő kiírja, mire áll majd vissza. Folytatás után 90 másodpercig a zónatartás nem nehezít, hogy a pulzus utolérje a terhelést (könnyíteni közben is tud).
 

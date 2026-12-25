@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2sscte';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2sscte';
-import { Cloud } from './cloud.js?v=my2sscte';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2sscte';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2sscte';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2t9zzq';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2t9zzq';
+import { Cloud } from './cloud.js?v=my2t9zzq';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2t9zzq';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2t9zzq';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -1283,11 +1283,11 @@ function render() {
   } else chip.classList.add('hidden');
   renderHr();
   if (route.free) {
-    $('fLabel').textContent = warm ? 'Bemelegítés' : 'Edzésidő';
-    $('fTime').textContent = warm ? clock(Math.max(0, run.warmLeft)) : clock(run.time);
-    const inZ = run.zone ? run.zt[run.zone] : 0;
-    $('fSub').textContent = warm ? 'utána ' + num(run.runSpeed) + ' km/h' + (run.zone ? ', majd zónatartás' : '')
-      : run.zone && run.hrTime > 0 ? 'Zónában ' + clock(inZ) + ' · ' + Math.round(inZ / run.hrTime * 100) + ' %' : run.everMoved ? kmStr(run.dist) + ' km' : '';
+    const t = warm ? Math.max(0, run.warmLeft) : run.time;
+    $('rKmF').textContent = kmStr(run.dist);
+    $('rTimeL').textContent = warm ? 'Bemelegítés' : 'Idő';
+    $('rTimeF').textContent = clock(t); $('rTimeF').classList.toggle('long', t >= 3600);
+    $('rTimeU').textContent = warm ? 'utána ' + num(run.runSpeed) + ' km/h' : '';
     return;
   }
   // record ghost
@@ -1320,7 +1320,8 @@ function renderHr() {
   const z = fresh ? zoneOf(hr.bpm, cfg.maxHr) : 0;
   $('rHrStat').classList.toggle('hidden', !has);
   $('rStats').classList.toggle('hr', has);
-  $('rHr').textContent = fresh ? hr.bpm : '–';
+  $('rHr').textContent = $('rHrF').textContent = fresh ? hr.bpm : '–';
+  $('hrBox').classList.toggle('hidden', !has); $('ctlTop').classList.toggle('three', has); $('rHrF').style.color = z > 1 ? ZONE_COLOURS[z] : '';
   $('rHr').style.color = z ? ZONE_COLOURS[z] : '';
   $('rHrL').innerHTML = z ? 'Pulzus <i class="zdot" style="background:' + ZONE_COLOURS[z] + '"></i>' : 'Pulzus';
   const strip = !!run.zone && st !== 'idle';
@@ -1330,7 +1331,7 @@ function renderHr() {
   if (banner && now > banner.until) banner = null;
   if (strip) {
     const lo = b[run.zone - 1], hi = b[run.zone];
-    $('zRange').textContent = zn(run.zone) + ' · ' + lo + '–' + hi + ' bpm';
+    $('zRange').textContent = zn(run.zone) + (route.free ? '' : ' · ' + lo + '–' + hi + ' bpm');
     [...$('zBar').querySelectorAll('i')].forEach((el, i) => { el.style.background = ZONE_COLOURS[i + 1]; el.classList.toggle('t', i + 1 === run.zone); });
     [...$('zLab').querySelectorAll('span')].forEach((el, i) => { el.classList.toggle('t', i + 1 === run.zone); el.style.color = i + 1 === run.zone ? ZONE_COLOURS[run.zone] : ''; el.textContent = i + 1 === run.zone ? zn(run.zone) : ''; });
     const mk = $('zMark');
@@ -1347,8 +1348,8 @@ function renderHr() {
     if (run.zoneOn && run.phase === 'run') {
       const by = run.zoneBy || 'speed', act = banner && banner.kind !== 'warn' ? banner : null;
       const spOn = by !== 'incline', inOn = by !== 'speed';
-      if (act && act.box === 'sp') { tag = act.kind === 'dn' ? 'LASSÍT' : 'GYORSÍT'; boxCls = act.kind; } else if (spOn) tag = zn(run.zone).toUpperCase();
-      if (act && act.box === 'in') { itag = act.kind === 'dn' ? 'LE' : 'FEL'; iboxCls = act.kind; } else if (inOn) itag = zn(run.zone).toUpperCase();
+      if (act && act.box === 'sp') { tag = act.kind === 'dn' ? 'LASSÍT' : 'GYORSÍT'; boxCls = act.kind; } else if (spOn && !route.free) tag = zn(run.zone).toUpperCase();
+      if (act && act.box === 'in') { itag = act.kind === 'dn' ? 'LE' : 'FEL'; iboxCls = act.kind; } else if (inOn && !route.free) itag = zn(run.zone).toUpperCase();
     }
   }
   const t = $('rSpTag');
@@ -1363,6 +1364,12 @@ function renderHr() {
   if (!ban && strip && run.zoneOn && run.phase === 'run' && run.everMoved && !fresh) ban = { kind: 'warn', title: 'Nincs pulzusjel', sub: st === 'lost' ? 'A pánt kiesett · a sebesség marad, amíg vissza nem jön' : 'Nincs bőrkontaktus · nedvesítsd meg a pántot' };
   $('hrBan').classList.toggle('hidden', !ban);
   $('mapWrap').classList.toggle('ban', !!ban);
+  if (route.free && strip) {   // no map to lay the banner over: it has its own line in the zone block
+    const inZ = run.zt[run.zone], goal = 'Cél: ' + b[run.zone - 1] + '–' + b[run.zone] + ' bpm';
+    $('zInfo').className = 'zinfo freeonly ' + (ban ? ban.kind : '');
+    $('zInfoT').textContent = ban ? ban.title : run.hrTime > 0 ? 'Zónában ' + clock(inZ) + ' · ' + Math.round(inZ / run.hrTime * 100) + ' %' : goal;
+    $('zInfoS').textContent = ban ? ban.sub : run.hrTime > 0 ? goal : '';
+  }
   if (ban) { $('hrBan').className = 'hrban ' + ban.kind; $('hrBanT').textContent = ban.title; $('hrBanS').textContent = ban.sub; }
 }
 setInterval(() => {

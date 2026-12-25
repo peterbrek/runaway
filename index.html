@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my2sscte">
+<meta name="runaway-build" content="my2t9zzq">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -190,7 +190,7 @@
   .stats.hr { grid-template-columns: 1.05fr 1fr .7fr .95fr; }
   .zstrip { margin-top: 12px; cursor: pointer; }
   .zstrip .top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 8px; }
-  .zstrip .top b { color: #fff; } .zstrip .top span:first-child { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zstrip .top b { color: #fff; } .zstrip .top > span:first-child { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .zbar { position: relative; margin-top: 7px; height: 10px; display: flex; gap: 3px; }
   .zbar i { flex: 1; border-radius: 5px; opacity: .3; } .zbar i.t { opacity: 1; }
   .zbar .mk { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px #000; transition: left .8s; }
@@ -268,14 +268,29 @@
   .conntext b { display: block; color: #fff; font-size: 18px; margin-bottom: 4px; }
   .conn-btns { flex-direction: column; align-items: stretch; margin-top: 26px; }
   .conn-btns .linkbtn { align-self: center; padding: 10px 16px; background: transparent; color: #9A9A9A; font-size: 14px; font-weight: 600; }
-  .freepanel { position: absolute; inset: 0; z-index: 550; background: #0E0E0E; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 16px; text-align: center; }
-  #run.free .freepanel { display: flex; }
-  #run.free #map { visibility: hidden; }
-  #run.free #chipLeft, #run.free #chipLegend, #run.free #chipGhost, #run.free #chipClimb, #run.free .profile, #run.free #rClimbStat { display: none !important; }
-  .fp-l { font-size: 13px; color: var(--muted); }
-  .fp-time { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 84px; line-height: .9; padding-right: 6px; }
-  .fp-sub { font-size: 14px; color: #CFCFCF; min-height: 20px; }
-  .freepanel button { margin-top: 14px; max-width: 280px; }
+  /* free walk and free run: only boxes, big enough to read from the belt. Order: speed, incline, pulse; zone hold; distance, time */
+  #run:not(.free) .freeonly { display: none !important; }
+  #run.free .run-top, #run.free .bigkm, #run.free #rStats, #run.free .mapwrap, #run.free .profile, #run.free #rMode, #run.free #rAuto, #run.free #zLab { display: none !important; }
+  #run.free .ctl { order: 1; margin-top: 0; flex: 1 1 0; min-height: 104px; max-height: 168px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  #run.free .zstrip { order: 2; margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
+  #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 116px; max-height: 200px; }
+  #run.free #btnEnd { order: 4; margin-top: auto; padding: 16px 0; font-size: 16px; font-weight: 700; }
+  #run.free .bottom { order: 5; margin-top: 0; padding-top: 12px; }
+  #run.free .ctl.main { margin-bottom: 10px; }
+  #run.free .box { padding: 12px 8px 12px 14px; border-radius: 16px; align-items: stretch; }
+  #run.free .box > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  #run.free .box .l { font-size: 13px; }
+  #run.free .box .v { display: block; font-size: min(72px, 18.5vw); line-height: .95; }
+  #run.free .ctl.three .v { font-size: min(54px, 13.6vw); }
+  #run.free .box .u { display: block; margin: 2px 0 0; min-height: 16px; font-size: 13px; }
+  #run.free .main .v { font-weight: 800; font-style: italic; font-size: min(80px, 19.4vw); letter-spacing: -.5px; }
+  #run.free .main .v.long { font-size: min(58px, 13.8vw); }
+  #run.free .sptag { position: absolute; right: 4px; bottom: 0; margin: 0; padding: 2px 7px; }
+  #run.free .zstrip .top { font-size: 14px; }
+  #run.free .zbar { margin-top: 13px; height: 12px; border-radius: 6px; } #run.free .zbar .mk { height: 22px; top: -5px; }
+  .zinfo { margin-top: 13px; min-height: 36px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .zinfo b { display: block; font-size: 14px; color: #fff; }
+  .zinfo.dn b { color: #FF9F43; } .zinfo.up b { color: #3DDC84; }
   .zhold .r { text-align: right; } .zhold b.big { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; line-height: 1; }
 
   /* ---------- badges ---------- */
@@ -303,7 +318,7 @@
   #logSheet { position: fixed; inset: 0; z-index: 3000; background: #000; padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); display: flex; flex-direction: column; }
   #demoSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; background: #141414; border-radius: 22px 22px 0 0; padding: 18px 18px calc(var(--sab) + 18px); box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
   #demoSheet h2 { margin: 0; font-size: 17px; }
-  .demofab { position: fixed; z-index: 2500; right: 12px; bottom: calc(var(--sab) + 170px); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #2B2B2B; color: var(--neon); font-size: 12px; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+  .demofab { position: fixed; z-index: 2500; right: 12px; bottom: calc(var(--sab) + 108px); width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #2B2B2B; color: var(--neon); font-size: 12px; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
   .democard { border: 1px dashed #3A3A3A; }
   body:not(.running) .demofab { display: none; }   /* on the run screen only; the home screen has the demo card */
   #logSheet pre { flex: 1; overflow: auto; background: #0b0b0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; color: #cfcfcf; -webkit-user-select: text; user-select: text; }
@@ -449,8 +464,9 @@
     <div class="top"><span><b>Zónatartás</b> · <span id="zRange"></span></span><span id="zState"></span></div>
     <div class="zbar" id="zBar"><i></i><i></i><i></i><i></i><i></i><span class="mk" id="zMark"></span></div>
     <div class="zlab" id="zLab"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="zinfo freeonly" id="zInfo"><b id="zInfoT"></b><span id="zInfoS"></span></div>
   </div>
-  <div class="ctl">
+  <div class="ctl" id="ctlTop">
     <div class="box" id="spBox">
       <div><div class="l">Sebesség<span class="sptag hidden" id="rSpTag"></span></div><div><span class="v" id="rSpeed">0,0</span><span class="u">km/h</span></div></div>
     </div>
@@ -458,14 +474,22 @@
       <div><div class="l">Emelkedő <span id="rMode"></span><span class="sptag hidden" id="rInTag"></span></div><div><span class="v" id="rIncl">0</span><span class="u">%</span></div></div>
       <span class="tag auto" id="rAuto">AUTO</span>
     </div>
+    <div class="box freeonly hidden" id="hrBox">
+      <div><div class="l">Pulzus</div><div><span class="v" id="rHrF">–</span><span class="u">bpm</span></div></div>
+    </div>
   </div>
+  <!-- free walk and free run: distance and time in their own boxes; on a route the map takes this place -->
+  <div class="ctl main freeonly">
+    <div class="box"><div><div class="l">Megtett táv</div><div><span class="v" id="rKmF">0,00</span><span class="u">km</span></div></div></div>
+    <div class="box" id="timeBox"><div><div class="l" id="rTimeL">Idő</div><div><span class="v" id="rTimeF">0:00</span><span class="u" id="rTimeU"></span></div></div></div>
+  </div>
+  <button class="wide freeonly" id="btnEnd">Végeztem</button>
   <div class="mapwrap" id="mapWrap">
     <div id="map"></div>
     <div class="chip" style="right:10px;top:10px" id="chipLeft"><span class="muted">Hátra</span> <b id="rLeft">0,00 km</b></div>
     <div class="chip ghostchip hidden" style="left:10px;top:10px" id="chipGhost"><span class="muted">Csúcs</span> <b id="rGhost">0:00</b></div>
     <div class="chip hidden" style="left:10px;bottom:10px;right:10px;text-align:left" id="chipClimb"></div>
     <div class="chip" style="right:10px;top:48px" id="chipLegend"><span class="legend">gyors<i></i>lassú</span></div>
-    <div class="freepanel" id="freePanel"><div class="fp-l" id="fLabel">Edzésidő</div><div class="fp-time" id="fTime">0:00</div><div class="fp-sub" id="fSub"></div><button class="wide" id="btnEnd">Végeztem</button></div>
     <div class="hrban hidden" id="hrBan"><svg class="heart" width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><div style="min-width:0"><b id="hrBanT"></b><span id="hrBanS"></span></div></div>
   </div>
   <div class="profile" id="profile"></div>
@@ -615,6 +639,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my2sscte"></script>
+<script type="module" src="js/app.js?v=my2t9zzq"></script>
 </body>
 </html>
