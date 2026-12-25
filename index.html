@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my2vmgq0">
+<meta name="runaway-build" content="my2xf52w">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -263,14 +263,43 @@
   /* free walk and free run: only boxes, big enough to read from the belt. Order: speed, incline, pulse; zone hold; distance, time */
   #run:not(.free) .freeonly { display: none !important; }
   #run.free .run-top, #run.free .bigkm, #run.free #rStats, #run.free .mapwrap, #run.free .profile, #run.free #rMode, #run.free #rAuto, #run.free #zLab { display: none !important; }
-  #run.free .ctl { order: 1; margin-top: 0; flex: 1 1 0; min-height: 104px; max-height: 180px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  #run.free .ctl { order: 1; margin-top: 0; flex: 1 1 0; min-height: 106px; max-height: 180px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   #run.free .zstrip { order: 2; margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
   #run.free #endHr { order: 2; margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
   #run.ended #zStrip, #run.ended #btnPlay, #run:not(.ended) #endHr { display: none !important; }
-  /* second screen after a free walk or run: badges and splits; the rest is on the end screen before it */
+  /* every number in a block is italic */
+  .box .v, .stat .v, .hrstats .v, .minis b, .split b, .prlist .pr b, .stepper .val b, .zhold b.big, .best b, .chip b { font-style: italic; }
+  .hrstats .v small, .stat .v .u { font-style: normal; }
+  .ztiles button span, .zrow em { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-style: italic; font-size: 17px; }
+  /* second screen after a free walk or run: the reward, personal records and splits; the rest is on the end screen before it */
+  #done:not(.free) .reward, #done.free #dHead, #done.free #dName, #done.free .done-stats, #done.free #dSyncErr, #done.free #dLink { display: none !important; }
+  #done.free { display: flex; flex-direction: column; overflow-x: hidden; }
+  #done.free #dPRs:not(:empty), #done.free #dSplitsWrap { margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
+  #done.free #dPRs .sec-title, #done.free #dSplitsWrap .sec-title { margin-top: 0; }
+  #done.free #dPRs .pr:last-child { min-height: 38px; }
+  #done.free #btnDone { margin-top: auto !important; height: 74px; border-radius: 99px; font-size: 17px; flex-shrink: 0; }
+  #done.free #dSplitsWrap { margin-bottom: 18px; }
+  .reward { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px 0 22px; text-align: center; }
+  .rw-stage { --rc: var(--neon); position: relative; width: 230px; height: 230px; display: flex; align-items: center; justify-content: center; }
+  .rw-float { width: 100%; height: 100%; animation: rwfloat 4.5s ease-in-out infinite; }
+  .rw-medal { width: 100%; height: 100%; will-change: transform; filter: drop-shadow(0 14px 22px rgba(0,0,0,.55)); }
+  .rw-rays { position: absolute; inset: -72px; border-radius: 50%; opacity: 0; transition: opacity .5s; background: repeating-conic-gradient(var(--rc) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, rgba(0,0,0,.34) 28%, transparent 68%); mask: radial-gradient(circle, rgba(0,0,0,.34) 28%, transparent 68%); animation: rwturn 26s linear infinite; }
+  .rw-stage.lit .rw-rays { opacity: 1; }
+  .rw-ring { position: absolute; inset: 24px; border-radius: 50%; border: 0 solid var(--rc); opacity: 0; pointer-events: none; }
+  .rw-bits { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; } .rw-bits i { position: absolute; display: block; }
+  .rw-shine { transform: skewX(-18deg); animation: rwshine 4.2s ease-in-out 1.6s infinite; }
+  .rw-k { margin-top: 30px; font-size: 13px; font-weight: 700; letter-spacing: .4px; color: var(--neon); min-height: 17px; }
+  .rw-t { margin-top: 4px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 50px; line-height: 1; min-height: 50px; }
+  .rw-s { margin-top: 6px; font-size: 15px; color: #BDBDBD; min-height: 20px; }
+  .rw-dots { margin-top: 14px; min-height: 7px; display: flex; gap: 7px; } .rw-dots i { width: 7px; height: 7px; border-radius: 50%; background: #333; transition: background .3s; } .rw-dots i.on { background: var(--neon); }
+  @keyframes rwturn { to { transform: rotate(360deg); } }
+  @keyframes rwfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @keyframes rwshine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(110px) skewX(-18deg); } }
+  @media (prefers-reduced-motion: reduce) { .rw-rays, .rw-float, .rw-shine { animation: none; } }
   #done.free #dBadge, #done.free #dTime, #done.free #dCompare, #done.free #dRunning, #done.free #dHrWrap, #done.free .done-stats .stat:first-child { display: none !important; }
   #done.free .done-stats { grid-template-columns: 1fr 1fr 1fr; }
-  #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 116px; max-height: 230px; }
+  #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 130px; max-height: 210px; }
+  #run.free .ctl.sub { order: 3; margin-top: 8px; margin-bottom: 6px; flex-grow: .7; min-height: 88px; max-height: 122px; }
   #run.free .hint { order: 4; margin-top: auto; padding-top: 8px; min-height: 26px; }
   #run.free .bottom { order: 5; }
   #run.free .box { padding: 12px 8px 12px 14px; border-radius: 16px; align-items: stretch; }
@@ -279,8 +308,10 @@
   #run.free .box .v { display: block; font-size: min(72px, 18.5vw); line-height: .95; }
   #run.free .ctl.three .v { font-size: min(54px, 13.6vw); }
   #run.free .box .u { display: block; margin: 2px 0 0; min-height: 16px; font-size: 13px; }
-  #run.free .main .v { font-weight: 800; font-style: italic; font-size: min(80px, 19.4vw); letter-spacing: -.5px; }
+  #run.free .main .v { font-weight: 800; font-style: italic; font-size: min(74px, 18.2vw); letter-spacing: -.5px; }
   #run.free .main .v.long { font-size: min(58px, 13.8vw); }
+  #run.free .sub .v { display: inline; font-size: min(50px, 12.8vw); }
+  #run.free .sub .u { display: inline; margin-left: 4px; }
   #run.free .sptag { position: absolute; right: 4px; bottom: 0; margin: 0; padding: 2px 7px; }
   #run.free .zstrip .top { font-size: 14px; }
   #run.free .zbar { margin-top: 13px; height: 12px; border-radius: 6px; } #run.free .zbar .mk { height: 22px; top: -5px; }
@@ -495,6 +526,10 @@
     <div class="chip" style="right:10px;top:48px" id="chipLegend"><span class="legend">gyors<i></i>lassú</span></div>
     <div class="hrban hidden" id="hrBan"><svg class="heart" width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><div style="min-width:0"><b id="hrBanT"></b><span id="hrBanS"></span></div></div>
   </div>
+  <div class="ctl sub freeonly">
+    <div class="box"><div><div class="l">Tempó</div><div><span class="v" id="rPaceF">–</span><span class="u">/km</span></div></div></div>
+    <div class="box"><div><div class="l">Szint</div><div><span class="v" id="rClimbF">0</span><span class="u">m</span></div></div></div>
+  </div>
   <div class="profile" id="profile"></div>
   <div class="hint" id="rHint"></div>
   <div class="bottom">
@@ -505,7 +540,11 @@
 
 <!-- ================= DONE ================= -->
 <section id="done" class="screen hidden">
-  <div class="muted small"><span id="dWhen"></span><span id="dSaved"></span></div>
+  <div class="reward" id="reward">
+    <div class="rw-stage" id="rwStage"><div class="rw-rays" id="rwRays"></div><div class="rw-ring" id="rwRing"></div><div class="rw-float"><div class="rw-medal" id="rwMedal"></div></div><div class="rw-bits" id="rwBits"></div></div>
+    <div class="rw-k" id="rwK"></div><div class="rw-t" id="rwT"></div><div class="rw-s" id="rwS"></div><div class="rw-dots" id="rwDots"></div>
+  </div>
+  <div class="muted small" id="dHead"><span id="dWhen"></span><span id="dSaved"></span></div>
   <div style="font-size:19px;font-weight:700;margin-top:6px" id="dName"></div>
   <div class="badge" id="dBadge">CÉLBA ÉRTÉL</div>
   <div class="done-time" id="dTime">0:00</div>
@@ -641,6 +680,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my2vmgq0"></script>
+<script type="module" src="js/app.js?v=my2xf52w"></script>
 </body>
 </html>

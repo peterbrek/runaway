@@ -1,10 +1,11 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2vmgq0';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2vmgq0';
-import { Cloud } from './cloud.js?v=my2vmgq0';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2vmgq0';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2vmgq0';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2xf52w';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2xf52w';
+import { Cloud } from './cloud.js?v=my2xf52w';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2xf52w';
+import { Reward, medalOfTheDay } from './reward.js?v=my2xf52w';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2xf52w';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -1150,6 +1151,8 @@ function renderPulse(rec, p) {
   $(p + 'ZTime').innerHTML = zt.map((x, i) => x > 0 ? `<i style="width:${(x / tot * 100).toFixed(1)}%;background:${ZONE_COLOURS[i + 1]}"></i>` : '').join('');
   $(p + 'ZLeg').innerHTML = zt.map((x, i) => x >= 1 ? `<span><i style="background:${ZONE_COLOURS[i + 1]}"></i>${zn(i + 1)} ${clock(x)}</span>` : '').join('');
 }
+const reward = new Reward({ stage: $('rwStage'), medal: $('rwMedal'), rays: $('rwRays'), ring: $('rwRing'), bits: $('rwBits'), kicker: $('rwK'), title: $('rwT'), sub: $('rwS'), dots: $('rwDots') });
+let rewardIsBadge = false;
 // a route: the whole finish screen. A free walk or run: only the second screen, with the badges and splits.
 function showDone(rec) {
   show('done'); $('done').classList.toggle('free', !!rec.free);
@@ -1177,7 +1180,12 @@ function showDone(rec) {
   // new badges and personal records from this run
   const fresh = ev.badges.filter(b => b.earnedRun === rec.id);
   const secColour = Object.fromEntries(SECTIONS.map(s => [s.id, s.colour]));
-  $('dNewWrap').classList.toggle('hidden', !fresh.length);
+  $('dNewWrap').classList.toggle('hidden', !fresh.length || !!rec.free);
+  if (rec.free) {
+    rewardIsBadge = fresh.length > 0;
+    reward.play(fresh.length ? fresh.map((b, i) => ({ title: b.title, sub: b.sec === 'tav' ? 'Ennyit tettél meg összesen a gépen' : b.sec === 'szint' ? 'Ennyit másztál összesen' : b.sub === 'ma' ? 'Megszerezve ma' : b.sub, colour: secColour[b.sec], mk: b.mk, kicker: fresh.length > 1 ? 'Új jelvény · ' + (i + 1) + '/' + fresh.length : 'Új jelvény' }))
+      : [medalOfTheDay(rec, runs, zn, z => ZONE_COLOURS[z])]);
+  }
   $('dNewTitle').textContent = fresh.length === 1 ? '1 új jelvény' : fresh.length + ' új jelvény';
   $('dNew').innerHTML = fresh.map(b => `<div class="nb">${medalSvg(secColour[b.sec], b.mk, 'done', 0, 60)}<div class="t">${esc(b.title)}</div><div class="s">${esc(b.sub)}</div></div>`).join('');
   const prs = ev.prEvents.filter(p => p.run === rec.id && p.prev !== null);
@@ -1221,9 +1229,10 @@ function showDone(rec) {
   }, 60);
   if (!cool) keepAwake(false);   // in the cool-down the screen stays on: a locked phone could not stop the belt at its end
 }
-$('btnDone').onclick = () => { run = null; shownRun = null; restoreRoute(); show('home'); goStep(2); setConnUI(); renderRouteCard(); renderBadgeCard(); };
+$('btnDone').onclick = () => { reward.stop(); run = null; shownRun = null; restoreRoute(); show('home'); goStep(2); setConnUI(); renderRouteCard(); renderBadgeCard(); };
 $('btnDoneStop').onclick = () => { tm.stop(); endCool(); };
 $('dNewWrap').onclick = () => openBadges('done');
+$('reward').onclick = () => { if (rewardIsBadge) openBadges('done'); };
 
 // ================= BADGES =================
 let badgesFrom = 'home', badgeFilter = 'all';
@@ -1312,6 +1321,8 @@ function render() {
   if (route.free) {
     const t = warm ? Math.max(0, run.warmLeft) : coolNow ? Math.max(0, cool.left) : run.time;
     $('rKmF').textContent = kmStr(run.dist);
+    $('rPaceF').textContent = run.dist > 30 ? paceStr(run.time / (run.dist / 1000)) : '–';
+    $('rClimbF').textContent = Math.round(run.climb);
     $('rTimeL').textContent = warm ? 'Bemelegítés' : coolNow ? 'Levezetés' : 'Idő';
     $('rTimeF').textContent = clock(t); $('rTimeF').classList.toggle('long', t >= 3600);
     $('rTimeU').textContent = warm ? 'utána ' + num(run.runSpeed) + ' km/h' : coolNow ? 'utána megáll a gép' : '';
