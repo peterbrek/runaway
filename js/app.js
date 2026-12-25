@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2sjwzj';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2sjwzj';
-import { Cloud } from './cloud.js?v=my2sjwzj';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2sjwzj';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2sjwzj';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2sscte';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2sscte';
+import { Cloud } from './cloud.js?v=my2sscte';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2sscte';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2sscte';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -805,10 +805,22 @@ function walkBecameRun() {
   $('rName').textContent = route.name + (run.zone ? ' · ' + zn(run.zone) : '');
   log('A séta futásra váltott (' + num(machine.speed) + ' km/h)');
 }
+// ----- pause: the belt starts again at the machine's own start speed, the app takes it back to where it was -----
+function hold(sp, inc) { run.held = { sp: sp ?? run.held?.sp ?? machine.speed, inc: inc ?? run.held?.inc ?? machine.incline }; }
+const heldTxt = () => num(run.held.sp) + ' km/h' + (route.free && run.held.inc ? ' · ' + run.held.inc + ' %' : '');
+function resumeAfterPause() {
+  if (!run.held) return;
+  const now = performance.now();
+  tm.setSpeed(run.held.sp); lastCmdAt = now;
+  if (route.free) { tm.setIncline(run.held.inc); lastInclCmdAt = now; run.zInclCmd = run.held.inc; }   // on a route the route sets it
+  // the pulse has dropped during the pause: give it time to climb back before the zone hold adds anything
+  run.zAdjAt = run.time; run.zSince = run.time; run.zUpFrom = run.time + 90; run.zUps = 0; run.zRef = null; run.zHold = false;
+  toast('Folytatás · ' + heldTxt()); log('Szünet vége, vissza: ' + heldTxt());
+}
 function endWarm() {
   if (!run || run.phase !== 'warm') return;
   run.phase = 'run'; run.warmLeft = 0; run.lastTick = 0; run.needRunSpeed = true;
-  if (tm.connected && machine.speed > 0.05) { tm.setSpeed(run.runSpeed); lastCmdAt = performance.now(); run.needRunSpeed = false; }
+  if (tm.connected && machine.speed > 0.05) { tm.setSpeed(run.runSpeed); lastCmdAt = performance.now(); run.needRunSpeed = false; hold(run.runSpeed); }
   run.zAdjAt = run.time; run.zSince = run.time;
   toast((route.free ? 'Bemelegítés kész · ' : 'Indul az útvonal · ') + num(run.runSpeed) + ' km/h');
   log('Bemelegítés vége');
@@ -884,16 +896,24 @@ tm.addEventListener('data', e => {
   // a speed change the app did not ask for (the machine's buttons): the zone hold waits and goes on from there
   if (moving && wasMoving && Math.abs(d.speed - prev.speed) >= 0.3 && now - lastCmdAt > 12000) { run.zAdjAt = run.time; run.zSince = run.time; }
   if (moving && d.incline !== prev.incline && now - lastInclCmdAt > 20000) { run.zAdjAt = run.time; run.zSince = run.time; }
+  // what a pause goes back to: the last speed and incline that stayed put for 5 s (not the belt slowing down to a stop)
+  if (moving) {
+    const key = d.speed + '|' + d.incline;
+    if (key !== run.steadyKey) { run.steadyKey = key; run.steadyAt = now; }
+    else if (now - run.steadyAt >= 5000 && now - lastCmdAt > 12000 && now - lastInclCmdAt > 12000) hold(d.speed, d.incline);
+  }
   if (run.phase === 'warm') {
     if (moving) {
-      if (!run.started || !wasMoving) { run.started = true; tm.setSpeed(run.warmSpeed); lastCmdAt = now; log('Bemelegítés ' + num(run.warmSpeed) + ' km/h'); }
+      if (!run.started) { run.started = true; tm.setSpeed(run.warmSpeed); lastCmdAt = now; hold(run.warmSpeed); log('Bemelegítés ' + num(run.warmSpeed) + ' km/h'); }
+      else if (!wasMoving) resumeAfterPause();
       run.warmLeft -= dt;
       if (run.warmLeft <= 0) endWarm();
     }
     return;
   }
   if (moving) {
-    if (run.needRunSpeed) { run.needRunSpeed = false; tm.setSpeed(run.runSpeed); lastCmdAt = now; run.zAdjAt = run.time; }
+    if (run.needRunSpeed) { run.needRunSpeed = false; tm.setSpeed(run.runSpeed); lastCmdAt = now; hold(run.runSpeed); run.zAdjAt = run.time; }
+    else if (!wasMoving && run.started) resumeAfterPause();
     run.started = true; run.everMoved = true;
     if (run.kindAuto && d.speed > cfg.walkCap + 0.3) walkBecameRun();
     addDistance(d.speed, dt);
@@ -928,7 +948,7 @@ function zoneControl() {
   if (run.zRef === null || bpm < run.zRef) run.zRef = bpm;
   if (bpm >= run.zRef + 3 || !dir) { run.zRef = bpm; run.zUps = 0; run.zHold = false; }
   if (dir !== run.zDir) { run.zDir = dir; run.zSince = run.time; }
-  if (!dir) return;
+  if (!dir || (dir > 0 && run.time < (run.zUpFrom || 0))) return;
   const danger = bpm >= b[4];   // in Z5: ease off sooner and more
   const outFor = run.time - run.zSince, since = run.time - run.zAdjAt;
   if (!(danger ? outFor >= 5 && since >= 10 : outFor >= 15 && since >= 30)) return;
@@ -956,7 +976,7 @@ function zoneControl() {
 }
 function setZoneSpeed(v, dir) {
   const from = machine.speed; v = Math.round(v * 10) / 10;
-  tm.setSpeed(v); lastCmdAt = performance.now();
+  tm.setSpeed(v); lastCmdAt = performance.now(); hold(v);
   run.zAdjAt = run.time; run.zSince = run.time;
   if (dir < 0) run.zDown++; else run.zUp++;
   run.zMin = Math.min(run.zMin ?? from, v); run.zMax = Math.max(run.zMax ?? from, v);
@@ -967,7 +987,7 @@ function changeIncline(delta) {
   const from = curIncline(), to = Math.max(0, Math.min(MAX_INCLINE, from + delta));
   if (to === from) return;
   if (routeIncline()) { run.inclineAdj += to - from; run.lastInclineSent = null; run.lastInclineAt = 0; inclineControl(); }   // shift the route's incline
-  else { tm.setIncline(to); lastInclCmdAt = performance.now(); run.zInclCmd = to; }
+  else { tm.setIncline(to); lastInclCmdAt = performance.now(); run.zInclCmd = to; hold(undefined, to); }
   run.zAdjAt = run.time; run.zSince = run.time;
   if (to < from) run.zDown++; else run.zUp++;
   run.zIMin = Math.min(run.zIMin ?? from, to); run.zIMax = Math.max(run.zIMax ?? from, to);
@@ -1251,7 +1271,7 @@ function render() {
     play.className = 'round'; play.innerHTML = moving
       ? '<span class="holdring"></span><svg width="22" height="26" viewBox="0 0 30 34" aria-hidden="true"><rect x="2" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/><rect x="19" y="1" width="9" height="32" rx="2" fill="#0B0B0B"/></svg>'
       : '<span class="holdring"></span><svg width="24" height="26" viewBox="0 0 30 34" aria-hidden="true"><path d="M5 2 L28 17 L5 32 Z" fill="#0B0B0B"/></svg>';
-    $('rHint').textContent = moving ? 'A szünet a futópadot is megállítja. Befejezéshez tartsd lenyomva.' : 'Szünet. Folytatáshoz nyomd meg, befejezéshez tartsd lenyomva.';
+    $('rHint').textContent = moving ? 'A szünet a futópadot is megállítja. Befejezéshez tartsd lenyomva.' : 'Szünet. ' + (run.held ? 'Folytatáskor visszaáll: ' + heldTxt() + '.' : 'Folytatáshoz nyomd meg.') + ' Befejezéshez tartsd lenyomva.';
   }
   renderIncl();
   // climb chip

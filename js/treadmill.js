@@ -182,8 +182,6 @@ export class DemoTreadmill extends Treadmill {
     if (!silent && this.runOn) { clearInterval(this.runOn); this.runOn = null; }
     const s = this.sim;
     if (s.running) {
-      // the runner speeds up on the console after Start
-      if (s.target < this.targetRun && s.speed >= s.target) s.target = Math.min(this.targetRun, s.target + 1.5);
       s.speed += Math.sign(s.target - s.speed) * Math.min(Math.abs(s.target - s.speed), 1);
     } else s.speed = Math.max(0, s.speed - 3);
     if (s.incline !== s.inclineTarget) s.incline += Math.sign(s.inclineTarget - s.incline);
@@ -193,7 +191,8 @@ export class DemoTreadmill extends Treadmill {
   }
   write(bytes, label) {
     const s = this.sim;
-    if (bytes[1] === 0x0a) { s.running = bytes[3] === 1; if (s.running) { s.speed = 1; s.target = 1; } }
+    if (bytes[1] === 0x0a) { s.running = bytes[3] === 1; // like a real machine: Start begins at 1 km/h, Stop levels the deck
+      if (s.running) { s.speed = 1; s.target = 1; this.targetRun = 1; } else s.inclineTarget = 0; }
     if (bytes[1] === 0x0f) { s.target = bytes[3] + bytes[4] / 100; this.targetRun = s.target; }
     if (bytes[1] === 0x11) s.inclineTarget = bytes[3];
     if (label) this.log('>> ' + hex(bytes) + '  ' + label);

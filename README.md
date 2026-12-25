@@ -41,6 +41,8 @@ A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 6
 
 **Bemelegítés és levezetés:** a bemelegítés 3/5/10 perc, utána az app a futó- vagy sétatempóra vált, és indul az edzés. A levezetés 3/5 perc lassú sebességgel, emelkedő nélkül, aztán megállítja a gépet. Egyik sem számít bele az edzés idejébe és távjába.
 
+**Szünet:** ha megállítod a gépet (az appban vagy a gépen), és újraindítod, az app visszaáll a szünet előtti sebességre és emelkedőre. Szünet közben a képernyő kiírja, mire áll majd vissza. Folytatás után 90 másodpercig a zónatartás nem nehezít, hogy a pulzus utolérje a terhelést (könnyíteni közben is tud).
+
 **Szint útvonal nélkül:** szabad futásnál és sétánál a megmászott métert a gép emelkedőjéből és a megtett távból számolja, ez is beleszámít a jelvényekbe. A naplóban „Szabad futás”, illetve „Szabad séta” néven szerepelnek.
 
 **Csúcs-szellem:** ha az útvonalon (ugyanazon az emelkedő-beállításon) van már célba ért futásod, a térkép bal felső sarka mutatja, hány másodperccel jársz a legjobb időd előtt (zöld) vagy mögött (narancs), és egy zöld karika jelzi a térképen, hol tartana a csúcsfutásod.
