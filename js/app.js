@@ -1,11 +1,11 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2xk1eo';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2xk1eo';
-import { Cloud } from './cloud.js?v=my2xk1eo';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2xk1eo';
-import { Reward, medalOfTheDay } from './reward.js?v=my2xk1eo';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2xk1eo';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my3193en';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my3193en';
+import { Cloud } from './cloud.js?v=my3193en';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my3193en';
+import { Reward, medalOfTheDay } from './reward.js?v=my3193en';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my3193en';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -1428,6 +1428,9 @@ async function keepAwake(on) {
     }
   } catch (e) { log('Wake Lock: ' + errText(e)); }
 }
+// no pinch zoom: iOS ignores the viewport setting, so its own gesture events and two-finger moves are stopped too
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => {
   log(document.hidden ? 'Az app háttérbe került' : 'Az app újra előtérben');
   if (!document.hidden && (cool || run && !run.finished)) keepAwake(true);
