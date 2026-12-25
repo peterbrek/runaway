@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my2r93mb">
+<meta name="runaway-build" content="my2s3ria">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -232,7 +232,8 @@
   .opt-t b { display: block; font-size: 17px; font-weight: 700; } .opt-t > span { display: block; margin-top: 3px; font-size: 13px; color: #9A9A9A; line-height: 1.4; }
   .soon { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: #262626; color: #BDBDBD; margin-left: 6px; vertical-align: 2px; }
   .seg.big { display: flex; margin-top: 14px; } .seg.big button { flex: 1; padding: 13px 0; font-size: 16px; }
-  #w3 .go { margin-top: 18px; }
+  #w3 .go { margin-top: 26px; }
+  .nozone { padding: 16px 0; font-size: 16px; font-weight: 700; }
   #w2 .democard { margin-top: 14px; }
   #w2 { padding-top: 10px; }
   /* the connect screen: the ring, its text and the button in the middle of the screen */
@@ -249,15 +250,14 @@
   .hrconn .conntext:empty + .conn-btns { margin-top: 18px; }
   .qlabel { margin-top: 22px; font-size: 14px; color: #BDBDBD; }
   .ztiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .ztiles button { padding: 14px 6px 12px; border-radius: 16px; background: #141414; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 400; box-shadow: inset 0 0 0 1.5px transparent; }
+  .ztiles button { padding: 24px 6px 20px; border-radius: 16px; background: #141414; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 400; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--zc) 55%, transparent); }
+  .ztiles button:active { background: color-mix(in srgb, var(--zc) 20%, #141414); }
   .ztiles button i { width: 28px; height: 6px; border-radius: 3px; background: var(--zc); }
-  .ztiles button b { font-size: 16px; font-weight: 700; }
+  .ztiles button b { font-size: 18px; font-weight: 700; }
   .ztiles button span { font-size: 12px; color: #8A8A8A; }
-  .ztiles button.on { box-shadow: inset 0 0 0 2px var(--zc); background: color-mix(in srgb, var(--zc) 14%, #141414); }
   .zdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; vertical-align: 0; }
   .conntext b.bpmbig { display: inline-flex; align-items: baseline; gap: 4px; margin: 0; font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 40px; line-height: 1; }
   .bpmbig small { font-family: Inter, sans-serif; font-style: normal; font-size: 13px; font-weight: 600; color: var(--muted); }
-  .setlink { display: block; margin: 16px auto 0; padding: 8px 14px; background: transparent; color: #9A9A9A; font-size: 14px; font-weight: 600; }
   .badgego { position: absolute; top: 12px; right: 14px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 20px; line-height: 1; }
   /* ---------- step 0: the treadmill connects by itself ---------- */
   .connring { position: relative; width: 112px; height: 112px; margin: 56px auto 0; border-radius: 50%; background: #141414; color: #6E6E6E; display: flex; align-items: center; justify-content: center; }
@@ -346,8 +346,8 @@
     <div class="row" style="margin-top:10px"><span class="muted small" id="demoState"></span><button class="smallbtn" id="btnDemo">Demó beállítások</button></div>
   </div>
 
-  <button class="opt" id="optFree"><span class="opt-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1l.75 -1.5"/><path d="M15 21v-4l-4 -3l1 -6"/><path d="M7 12v-3l5 -1l3 3l3 1"/></svg></span><span class="opt-t"><b>Szabad futás</b><span>Ameddig akarod. A zónát főleg a sebesség tartja.</span></span></button>
   <button class="opt" id="optWalk"><span class="opt-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M7 21l3 -4"/><path d="M16 21l-2 -4l-3 -3l1 -6"/><path d="M6 12l2 -3l4 -1l3 3l3 1"/></svg></span><span class="opt-t"><b>Szabad séta</b><span>Sétatempó, ameddig akarod. A zónát főleg az emelkedő tartja.</span></span></button>
+  <button class="opt" id="optFree"><span class="opt-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1l.75 -1.5"/><path d="M15 21v-4l-4 -3l1 -6"/><path d="M7 12v-3l5 -1l3 3l3 1"/></svg></span><span class="opt-t"><b>Szabad futás</b><span>Ameddig akarod. A zónát főleg a sebesség tartja.</span></span></button>
   <button class="opt" id="optRoute" disabled><span class="opt-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19c3-6 6 2 9-4s4-7 7-9"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="6" r="1.6"/></svg></span><span class="opt-t"><b>Útvonal futása <em class="soon">hamarosan</em></b><span>Egy megosztott útvonalon, térképpel és emelkedőkkel.</span></span></button>
   <div class="card" id="badgeCard" style="cursor:pointer;position:relative">
     <span class="badgego"><span id="hBadgeNew"></span>›</span>
@@ -363,25 +363,21 @@
   <div class="wstep hidden" id="w3">
   <button class="back" id="w3Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Vissza</button>
   <h1>Zónatartás</h1>
-  <div class="wsub">Tartson zónában az app a pulzusod alapján?</div>
-  <div class="seg big" id="zoneYN"><button data-yn="1">Igen</button><button data-yn="0">Nem</button></div>
-  <div class="card hrconn hidden" id="hrCard">
+  <div class="card hrconn" id="hrCard">
     <div class="connring sm" id="hrRing"><svg class="heart" width="34" height="31" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg></div>
     <div class="conntext" id="hrText"></div>
     <div class="btns conn-btns" id="hrBtns"></div>
   </div>
   <div class="hidden" id="zoneCard">
-    <div class="qlabel">Milyen legyen?</div>
+    <div class="qlabel">Válassz szintet, és indul</div>
     <div class="ztiles" id="zoneSeg">
       <button data-z="2"><i></i><b>Könnyű</b><span id="zr2"></span></button>
       <button data-z="3"><i></i><b>Közepes</b><span id="zr3"></span></button>
       <button data-z="4"><i></i><b>Erős</b><span id="zr4"></span></button>
     </div>
-    <button class="setlink" data-settings>Beállítások ›</button>
   </div>
 
-  <button class="primary wide go" id="btnFree" disabled>Indulás</button>
-  <div class="muted small whint" id="w3Hint"></div>
+  <button class="wide go nozone" id="btnNoZone">Indulás zónatartás nélkül</button>
   <div class="saveline" id="saveLine"></div>
   </div>
 
@@ -623,6 +619,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my2r93mb"></script>
+<script type="module" src="js/app.js?v=my2s3ria"></script>
 </body>
 </html>

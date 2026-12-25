@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2r93mb';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2r93mb';
-import { Cloud } from './cloud.js?v=my2r93mb';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2r93mb';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2r93mb';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2s3ria';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2s3ria';
+import { Cloud } from './cloud.js?v=my2s3ria';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2s3ria';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2s3ria';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -56,7 +56,7 @@ let cfg = { ...CFG_DEFAULT, ...cfgSaved };
 if (cfgSaved.walkSpeed === undefined) cfg.cap = MAX_SPEED;
 if (!cfg.warm) cfg.warm = 5;
 if (!cfg.cool) cfg.cool = 3;
-['zoneBy', 'inclCap', 'warmOn', 'coolOn'].forEach(k => delete cfg[k]);
+['zoneBy', 'inclCap', 'warmOn', 'coolOn', 'lastZone'].forEach(k => delete cfg[k]);
 const zn = z => ZONE_NAMES[z] || '';
 const MIN_ZONE_SPEED = 5, MIN_WALK_SPEED = 3.5;   // the zone hold never goes slower than this
 const hr = DEMO ? new DemoHeartRate(log, store, () => machine, TIME_SCALE, Number(params.get('hr') || 0)) : new HeartRate(log, store);
@@ -105,7 +105,8 @@ document.addEventListener('visibilitychange', () => {
 
 // ================= HOME: a start wizard =================
 // before the wizard (w1): the treadmill connects by itself; the home shows w1 whenever it is not connected.
-// The wizard: w2 free run, free walk or route (route: later), w3 zone hold with the strap, and start.
+// The wizard: w2 free walk, free run or route (route: later), w3 the strap connects by itself; tapping a level starts with
+// zone hold, the other button starts without it.
 let wstep = 2, shownStep = 0, autoTried = false, freshLink = false;
 function goStep(n) { wstep = n; showHomeStep(); }
 function showHomeStep() {
@@ -115,32 +116,22 @@ function showHomeStep() {
   [...$('wDots').children].forEach((d, i) => d.classList.toggle('on', i < n - 1));
   if (n !== shownStep) {
     shownStep = n; const y = window.scrollY > 0 ? 1 : 0; requestAnimationFrame(() => window.scrollTo(0, y));
-    if (n === 3 && cfg.zone > 0) stepConnectHr('zónatartás lépés');
+    if (n === 3) stepConnectHr('zónatartás lépés');
   }
   wizardUI();
 }
 const hrUsable = () => hr.state === 'connected' || hr.state === 'lost';
 function wizardUI() {
   const on = tm.state === 'connected';
-  // zone hold: connect the strap here
-  const z = cfg.zone > 0, usable = hrUsable();
-  document.querySelectorAll('#zoneYN button').forEach(b => b.classList.toggle('on', (b.dataset.yn === '1') === z));
-  $('hrCard').classList.toggle('hidden', !z);
-  $('zoneCard').classList.toggle('hidden', !z);
-  $('btnFree').disabled = !on || (z && !usable);
-  $('w3Hint').textContent = z && !usable ? 'Csatlakozz a pulzusmérőhöz, vagy válaszd a Nem-et.' : 'Elindul a futópad, bemelegítéssel kezdesz.';
+  $('zoneCard').classList.toggle('hidden', hr.state !== 'connected');   // the levels only with a strap
+  document.querySelectorAll('#zoneSeg button').forEach(b => { b.disabled = !on; });
+  $('btnNoZone').disabled = !on;
   renderSaveLine();
 }
 const pickKind = k => { cfg.kind = k; saveCfg(); goStep(3); };
 $('optFree').onclick = () => pickKind('run');
 $('optWalk').onclick = () => pickKind('walk');
 $('w3Back').onclick = () => goStep(2);
-document.querySelectorAll('#zoneYN button').forEach(b => b.onclick = () => {
-  if (b.dataset.yn === '1') cfg.zone = cfg.lastZone || 2;
-  else { if (cfg.zone) cfg.lastZone = cfg.zone; cfg.zone = 0; }
-  saveCfg();
-  if (cfg.zone > 0) stepConnectHr('zónatartás: igen');
-});
 function setConnUI() {
   const st = tm.state;
   const txt = st === 'connected' ? 'Futópad' : st === 'connecting' ? 'Csatlakozás…' : st === 'lost' ? 'Újracsatlakozás…' : 'Nincs futópad';
@@ -270,10 +261,10 @@ function saveCfg() { store.set('cfg', cfg); renderSettings(); }
 function renderSettings() {
   const b = zoneBounds(cfg.maxHr);
   // the zone-hold step: name, colour and bpm range
-  document.querySelectorAll('#zoneSeg button').forEach(x => { const z = Number(x.dataset.z); x.style.setProperty('--zc', ZONE_COLOURS[z]); x.classList.toggle('on', z === cfg.zone); });
+  document.querySelectorAll('#zoneSeg button').forEach(x => { const z = Number(x.dataset.z); x.style.setProperty('--zc', ZONE_COLOURS[z]); });
   [2, 3, 4].forEach(z => { $('zr' + z).textContent = b[z - 1] + '–' + b[z]; });
   // the settings screen
-  $('zoneList').innerHTML = [1, 2, 3, 4, 5].map(z => `<div class="zrow${z === (cfg.zone || cfg.lastZone) ? ' on' : ''}"><i style="background:${ZONE_COLOURS[z]}"></i><span style="color:#fff">${zn(z)}</span><em>${b[z - 1]}–${b[z]}</em></div>`).join('');
+  $('zoneList').innerHTML = [1, 2, 3, 4, 5].map(z => `<div class="zrow"><i style="background:${ZONE_COLOURS[z]}"></i><span style="color:#fff">${zn(z)}</span><em>${b[z - 1]}–${b[z]}</em></div>`).join('');
   $('maxVal').textContent = cfg.maxHr;
   document.querySelectorAll('#warmSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === cfg.warm));
   document.querySelectorAll('#coolSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === cfg.cool));
@@ -281,11 +272,9 @@ function renderSettings() {
   if (typeof wizardUI === 'function' && $('wDots')) wizardUI();
 }
 const clampStep = (v, d, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v + d)) * 10) / 10;
-document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => { cfg.zone = cfg.lastZone = Number(b.dataset.z); saveCfg(); });
 // the settings screen: from the gear on the home screen and from the steps
 function openSettings() { show('settings'); renderSettings(); }
 $('btnSettings').onclick = openSettings;
-document.querySelectorAll('[data-settings]').forEach(b => b.onclick = openSettings);
 $('btnSettingsBack').onclick = () => show('home');
 document.querySelectorAll('#warmSeg button').forEach(b => b.onclick = () => { cfg.warm = Number(b.dataset.v); saveCfg(); });
 document.querySelectorAll('#coolSeg button').forEach(b => b.onclick = () => { cfg.cool = Number(b.dataset.v); saveCfg(); });
@@ -796,11 +785,15 @@ function startFreeRun(resumeData, kind = cfg.kind) {
   startRun(resumeData);
 }
 function restoreRoute() { if (freeSaved !== undefined) { route = freeSaved; freeSaved = undefined; } }
-$('btnFree').onclick = () => {
+// zone 0: without zone hold (the pulse still shows if the strap is on)
+function startProgram(zone) {
   if (!tm.connected) return;
+  cfg.zone = zone; saveCfg();
   startFreeRun();
   if (machine.speed <= 0.05) { tm.start(); log('Futópad indítása (' + route.name + ')'); }
-};
+}
+document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => startProgram(Number(b.dataset.z)));
+$('btnNoZone').onclick = () => startProgram(0);
 $('btnEnd').onclick = () => {
   if (!run || run.finished) return;
   if (run.everMoved) finishRun(false); else abandonRun();
@@ -1303,7 +1296,7 @@ function render() {
 // pulse on the run screen: the stat, the zone strip, the speed tag and the banner over the map
 function renderHr() {
   if (!run) return;
-  const st = hr.state, has = st !== 'idle' || run.hrTime > 0, fresh = hr.fresh, b = zoneBounds(cfg.maxHr);
+  const st = hr.state, fresh = hr.fresh, has = fresh || run.hrTime > 0 || (!!run.zone && st !== 'idle'), b = zoneBounds(cfg.maxHr);
   const z = fresh ? zoneOf(hr.bpm, cfg.maxHr) : 0;
   $('rHrStat').classList.toggle('hidden', !has);
   $('rStats').classList.toggle('hr', has);
@@ -1329,7 +1322,7 @@ function renderHr() {
     const out = run.zDir && run.phase === 'run' && fresh ? Math.round(run.time - run.zSince) : 0;
     $('zState').innerHTML = !run.zoneOn ? '<span class="tag off">SZÜNETEL</span>'
       : !fresh ? '<span class="ztxt">nincs pulzusjel</span>'
-      : run.phase === 'warm' ? '<span class="ztxt">a bemelegítés után indul</span>'
+      : run.phase === 'warm' ? '<span class="ztxt">bemelegítés után</span>'
       : hr.bpm > hi ? `<span class="ztxt hi">${out} mp a zóna fölött</span>` : hr.bpm < lo ? `<span class="ztxt lo">${out} mp a zóna alatt</span>` : '<span class="tag auto">BE</span>';
     if (run.zoneOn && run.phase === 'run') {
       const by = run.zoneBy || 'speed', act = banner && banner.kind !== 'warn' ? banner : null;

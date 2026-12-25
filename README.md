@@ -14,8 +14,8 @@ Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **h
 
 Utána lépésről lépésre:
 
-1. **Program:** Szabad futás vagy Szabad séta. Az útvonal futása egyelőre nem választható (hamarosan).
-2. **Zónatartás:** Igen vagy Nem. Igennél az app magától csatlakozik a pulzusmérőhöz (az egyszer már használt pántodhoz koppintás nélkül), és választasz: **Könnyű**, **Közepes** vagy **Erős**. Pulzusmérő nélkül csak a Nem-mel lehet elindulni. Az utoljára választottat megjegyzi. Az **Indulás** gomb elindítja a futópadot.
+1. **Program:** Szabad séta vagy Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
+2. **Zónatartás:** az app magától csatlakozik a pulzusmérőhöz (az egyszer már használt pántodhoz koppintás nélkül). Ha sikerült, három szint közül választasz: **Könnyű**, **Közepes** vagy **Erős**, és a koppintással rögtön indul a futópad. Az **Indulás zónatartás nélkül** gomb mindig működik, akkor is, ha a pulzusmérő nem csatlakozott vagy még csatlakozik; ha van pulzusadat, futás közben látszik.
 
 Minden program bemelegítéssel kezdődik (futás közben a **Bemelegítés kihagyása** gombbal átugorható), és a **Végeztem** gomb után levezetéssel ér véget, a végén megáll a gép.
 
@@ -23,9 +23,9 @@ Minden program bemelegítéssel kezdődik (futás közben a **Bemelegítés kiha
 
 Futás után az app a programválasztóra áll vissza.
 
-**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: az **Indulás** gomb alatt az **Összekötés**, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). Ugyanott látszik, hogy össze van-e kötve.
+**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: a Zónatartás oldal alján az **Összekötés**, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). Ugyanott látszik, hogy össze van-e kötve.
 
-**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
+**Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus az idő mellett látszik, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
 
 **Zónatartás** (Könnyű / Közepes / Erős). Ha a pulzus kb. 15 másodpercig a zónán kívül van, az app állít egyet, és fél percet vár. Hogy mit állít, a programtól függ:
 
