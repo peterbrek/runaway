@@ -10,32 +10,38 @@ Kipróbálás futópad és pulzusmérő nélkül, bármelyik böngészőben: **h
 
 **Indításkor az app rögtön csatlakozik a futópadhoz.** Ha a Bluefy már ismeri a gépet, választó nélkül csatlakozik; ha a gép nincs bekapcsolva, pár másodpercenként újra próbálja. Először (vagy ha a böngésző nem emlékszik a gépre) a **Csatlakozás a futópadhoz** gombbal kell kiválasztani a `PAFERS_…` eszközt. Amíg nincs kapcsolat, az app csak ezt a képernyőt mutatja; ha futás előtt megszakad, ide tér vissza, és újracsatlakozás után ott folytatod, ahol tartottál.
 
-**Ha a futópad már megy, amikor csatlakozik** (a gépen indítottad a futást), az app rögtön a futás képernyőre ugrik, bemelegítés nélkül, a gép sebességével. Az app ettől a pillanattól méri a távot és az időt. Közben magától csatlakozik az ismert pulzusmérőhöz is, és ha legutóbb zónatartással futottál, amint megjön a pulzus, bekapcsolja a zónatartást a legutóbbi beállításokkal.
+**Ha a futópad már megy, amikor csatlakozik** (a gépen indítottad a futást), az app rögtön a futás képernyőre ugrik, bemelegítés nélkül, a gép sebességével. Az app ettől a pillanattól méri a távot és az időt. Közben magától csatlakozik az ismert pulzusmérőhöz is, és ha legutóbb zónatartással futottál, amint megjön a pulzus, bekapcsolja a zónatartást a legutóbbi beállításokkal. Ha a gép legfeljebb a tempós séta sebességével megy, szabad sétának veszi, különben szabad futásnak; ha a sétát a gépen futásra gyorsítod, átvált szabad futásra.
 
 Utána lépésről lépésre:
 
-1. **Mit futsz?** Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
-2. **Zónatartás:** Igen vagy Nem. Igennél az app magától csatlakozik a pulzusmérőhöz (az egyszer már használt pántodhoz koppintás nélkül), és választasz: **Könnyű**, **Közepes** vagy **Erős**. Pulzusmérő nélkül csak a Nem-mel lehet továbbmenni. Az utoljára választottat megjegyzi.
-3. **Bemelegítés:** legyen-e bemelegítés, és legyen-e levezetés a végén. Az **Indulás** gomb elindítja a futópadot és a bemelegítést; futás közben az **Átugrás** gombbal kihagyható. Végén a **Végeztem** gomb után jön a levezetés, és a végén megáll a gép.
+1. **Program:** Szabad futás vagy Szabad séta. Az útvonal futása egyelőre nem választható (hamarosan).
+2. **Zónatartás:** Igen vagy Nem. Igennél az app magától csatlakozik a pulzusmérőhöz (az egyszer már használt pántodhoz koppintás nélkül), és választasz: **Könnyű**, **Közepes** vagy **Erős**. Pulzusmérő nélkül csak a Nem-mel lehet elindulni. Az utoljára választottat megjegyzi. Az **Indulás** gomb elindítja a futópadot.
 
-**Beállítások** (fogaskerék fent, vagy a lépések alján): mivel tartsa a zónát (sebesség / emelkedő / mindkettő), sebesség- és emelkedőplafon, max. pulzus, a bemelegítés hossza és sebessége, a sebesség utána, a levezetés hossza és sebessége. Ezeket egyszer állítod be.
+Minden program bemelegítéssel kezdődik (futás közben a **Bemelegítés kihagyása** gombbal átugorható), és a **Végeztem** gomb után levezetéssel ér véget, a végén megáll a gép.
 
-Futás után az app a „Mit futsz?” lépésre áll vissza.
+**Beállítások** (fogaskerék fent): a futótempó és a legnagyobb sebesség, a sétatempó és a tempós séta sebessége, max. pulzus, a bemelegítés és a levezetés hossza és sebessége (külön futáshoz és sétához). Ezeket egyszer állítod be.
 
-**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: lent a **Táblázat** gomb, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). A Bemelegítés lépés alján látszik, hogy össze van-e kötve.
+Futás után az app a programválasztóra áll vissza.
+
+**A futások a Google-táblázatba kerülnek.** A telefon csak addig tartja meg a futást, amíg fel nem töltötte (pl. ha épp nincs net, később újra próbálja). Az összekötés: az **Indulás** gomb alatt az **Összekötés**, oda kell beilleszteni a táblázat hozzáférési linkjét (vagy megnyitni a linket a Bluefyban). A beállítás lépései: [Google Drive és táblázat](#google-drive-és-táblázat). Ugyanott látszik, hogy össze van-e kötve.
 
 **Pulzusmérő:** bármilyen szabványos Bluetooth-os mellkaspánt (pl. Polar H7, H10). A Zónatartás lépésben a **Csatlakozás a pulzusmérőhöz** gombbal választod ki, legközelebb a nevével kínálja. Futás közben a pulzus a negyedik szám, a zóna színével. A demóban egy szimulált pánt van (`&hr=15` megemeli a pulzusát).
 
-**Zónatartás** (Könnyű / Közepes / Erős), háromféleképpen (**Mivel:**, a Beállításokban):
-- **Sebesség:** ha a pulzus kb. 15 másodpercig a zóna fölött van, az app 0,5 km/h-val lassít, ha alatta, gyorsít. 5 km/h alá nem lassít, a sebességplafon fölé nem gyorsít; ha 5 km/h-n is magas a pulzus, az emelkedőt veszi vissza.
-- **Emelkedő:** a sebesség marad (a bemelegítés utáni sebesség), az emelkedőt állítja 1 %-os lépésekben 0 és az emelkedőplafon között (ha messze a zóna alatt vagy, 2 %-kal). Ha 0 %-on is magas a pulzus, lassít, de 5 km/h alá nem. Lassú, emelkedős gyalogláshoz. Útvonalon az útvonal emelkedőjét tolja el.
-- **Mindkettő:** zóna fölött előbb az emelkedőt veszi vissza, aztán lassít; alatta előbb gyorsít a plafonig, aztán emeli az emelkedőt.
+**Zónatartás** (Könnyű / Közepes / Erős). Ha a pulzus kb. 15 másodpercig a zónán kívül van, az app állít egyet, és fél percet vár. Hogy mit állít, a programtól függ:
 
-Két változtatás között fél percet vár, a maximális zónában hamarabb és nagyobbat lép vissza. A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha a gépen kézzel állítasz sebességet vagy emelkedőt, onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
+| Program | Főleg (öt állításból négy, 80 %) | Ritkábban (minden ötödik, 20 %) | Határ |
+|---|---|---|---|
+| Szabad futás | sebesség, 0,5 km/h-s lépések | emelkedő, 1 %-os lépések | a beállított legnagyobb sebesség (alapból a gép maximuma, 16 km/h), lefelé 5 km/h |
+| Szabad séta | emelkedő, 1 %-os lépések, 12 %-ig | sebesség, 0,5 km/h-s lépések | a tempós séta sebessége (alapból 6,5 km/h) fölé soha, lefelé 3,5 km/h |
+| Útvonal futása (később) | csak a sebesség | – | az emelkedőt az útvonal adja |
 
-**Bemelegítés és levezetés:** a bemelegítés (3/5/10 perc, beállított sebességgel) az útvonal előtt megy, utána az app a beállított sebességre vált és indul az útvonal. A levezetés (3/5 perc) a cél után lassú sebességgel, emelkedő nélkül megy, aztán megállítja a gépet. Egyik sem számít bele az útvonal idejébe.
+Ha az egyik már nem mehet tovább (pl. sétánál 12 % az emelkedő), a másikat állítja. Ha messze a zóna alatt vagy, az emelkedőt 2 %-kal emeli; a maximális zónában hamarabb és nagyobbat lép vissza. Ha négy egymás utáni nehezítésre sem emelkedik a pulzus, nem nehezít tovább, és szól, hogy nézd meg a pántot (rosszul álló vagy száraz pánt hibásan alacsony pulzust mérhet).
 
-**Szabad zónafutás:** útvonal nélkül. Bemelegítés, utána a választott zónában tart, amíg a **Végeztem** gombbal jelzed, hogy kész vagy; ezután levezetés, és megáll a gép. A naplóban „Szabad futás” néven szerepel.
+A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha a gépen kézzel állítasz sebességet vagy emelkedőt, onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
+
+**Bemelegítés és levezetés:** a bemelegítés 3/5/10 perc, utána az app a futó- vagy sétatempóra vált, és indul az edzés. A levezetés 3/5 perc lassú sebességgel, emelkedő nélkül, aztán megállítja a gépet. Egyik sem számít bele az edzés idejébe és távjába.
+
+**Szint útvonal nélkül:** szabad futásnál és sétánál a megmászott métert a gép emelkedőjéből és a megtett távból számolja, ez is beleszámít a jelvényekbe. A naplóban „Szabad futás”, illetve „Szabad séta” néven szerepelnek.
 
 **Csúcs-szellem:** ha az útvonalon (ugyanazon az emelkedő-beállításon) van már célba ért futásod, a térkép bal felső sarka mutatja, hány másodperccel jársz a legjobb időd előtt (zöld) vagy mögött (narancs), és egy zöld karika jelzi a térképen, hol tartana a csúcsfutásod.
 
@@ -107,7 +113,7 @@ A fejlécek szövegét ne írd át, mert a szkript ezek alapján olvas. Az oszlo
 | Útvonal, Útvonal ID | Az útvonal neve; az azonosító rejtett. |
 | Emelkedő | Ki, 50 % vagy 100 %. A csúcsok csak azonos beállításon belül számítanak. |
 | Táv (km), Idő, Tempó (/km), Szint (m) | A futás adatai. A szint a gép emelkedője szerint megmászott méter. |
-| Célba ért | igen, ha végigfutottad az útvonalat; szabad futás, ha útvonal nélkül futottál. |
+| Célba ért | igen, ha végigfutottad az útvonalat; szabad futás vagy szabad séta, ha útvonal nélkül mentél. |
 | Útvonal hossza (km) | A teljes útvonal. |
 | Részidők (mp/km) | Kilométerenkénti idők másodpercben. |
 | Átlagpulzus, Max pulzus | Pulzuspánttal futva. |

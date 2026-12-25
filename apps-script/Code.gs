@@ -268,7 +268,7 @@ function futasMentes_(f) {
     s[F['Idő (mp)']] = ido;
     s[F['Tempó (/km)']] = tav > 10 ? tempo_(ido / (tav / 1000)) : '';
     s[F['Szint (m)']] = Math.round(Number(f.climb) || 0);
-    s[F['Célba ért']] = f.free ? 'szabad futás' : f.completed ? 'igen' : 'nem';
+    s[F['Célba ért']] = f.free ? (f.kind === 'walk' ? 'szabad séta' : 'szabad futás') : f.completed ? 'igen' : 'nem';
     if (Number(f.hrAvg) > 0) { s[F['Átlagpulzus']] = Math.round(Number(f.hrAvg)); s[F['Max pulzus']] = Math.round(Number(f.hrMax) || 0); }
     if (Array.isArray(f.zt)) s[F['Pulzuszónák (mp)']] = f.zt.slice(0, 5).map(function (x) { return Math.round(Number(x) || 0); }).join(', ');
     if (f.zh && typeof f.zh === 'object') s[F['Zónatartás']] = ([, 'nagyon könnyű', 'könnyű', 'közepes', 'erős', 'maximális'][Number(f.zh.z)] || '?') + ' zóna · ' + ({ speed: 'sebességgel', incline: 'emelkedővel', both: 'sebességgel és emelkedővel' }[f.zh.by] || 'sebességgel') + ' · ' + (Number(f.zh.dn) || 0) + '× könnyített, ' + (Number(f.zh.up) || 0) + '× nehezített';
@@ -301,7 +301,7 @@ function futasok_() {
       dist: Math.round((Number(s[F['Táv (km)']]) || 0) * 1000), time: ido || 0, climb: Number(s[F['Szint (m)']]) || 0,
       completed: String(s[F['Célba ért']]).toLowerCase() === 'igen', total: Math.round((Number(s[F['Útvonal hossza (km)']]) || 0) * 1000),
       splits: String(s[F['Részidők (mp/km)']] || '').split(/[,;\s]+/).map(Number).filter(function (x) { return x > 0; }),
-      free: String(s[F['Célba ért']]) === 'szabad futás' || undefined,
+      free: /^szabad /.test(String(s[F['Célba ért']])) || undefined, kind: String(s[F['Célba ért']]) === 'szabad séta' ? 'walk' : undefined,
       hrAvg: Number(s[F['Átlagpulzus']]) || undefined, hrMax: Number(s[F['Max pulzus']]) || undefined,
       zt: s[F['Pulzuszónák (mp)']] ? String(s[F['Pulzuszónák (mp)']]).split(/[,;\s]+/).map(Number) : undefined,
       _csikok: s[F['Tempócsíkok']]

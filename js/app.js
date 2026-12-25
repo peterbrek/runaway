@@ -1,10 +1,10 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my24smkv';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my24smkv';
-import { Cloud } from './cloud.js?v=my24smkv';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my24smkv';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my24smkv';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2r93mb';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2r93mb';
+import { Cloud } from './cloud.js?v=my2r93mb';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2r93mb';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2r93mb';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -47,14 +47,18 @@ let lastInclCmdAt = 0;   // the same for the incline
 let ghost = null, ghostMarker = null, cool = null, banner = null;
 let freeSaved;           // the chosen route, kept aside while a run without a route is on
 // settings: zone hold, warm-up and cool-down
-const CFG_DEFAULT = { maxHr: 177, zone: 2, zoneBy: 'speed', cap: 11, inclCap: 8, warm: 5, warmOn: true, warmSpeed: 6, runSpeed: 8.5, cool: 3, coolOn: true, coolSpeed: 5 };
-let cfg = { ...CFG_DEFAULT, ...store.get('cfg', {}) };
-// older settings kept "0 minutes" for off: now on/off is asked per run and the length lives in the settings
-if (store.get('cfg', {}).warmOn === undefined) { cfg.warmOn = cfg.warm > 0; if (!cfg.warm) cfg.warm = 5; }
-if (store.get('cfg', {}).coolOn === undefined) { cfg.coolOn = cfg.cool > 0; if (!cfg.cool) cfg.cool = 3; }
-const warmMin = () => cfg.warmOn ? cfg.warm : 0, coolMin = () => cfg.coolOn ? cfg.cool : 0;
+// kind: the last chosen program. walk = free walk (never faster than walkCap, the incline does the work), run = free run
+const CFG_DEFAULT = { maxHr: 177, zone: 2, kind: 'run', runSpeed: 8.5, cap: MAX_SPEED, walkSpeed: 5, walkCap: 6.5,
+  warm: 5, warmSpeed: 6, warmWalk: 4, cool: 3, coolSpeed: 5, coolWalk: 4 };
+const cfgSaved = store.get('cfg', {});
+let cfg = { ...CFG_DEFAULT, ...cfgSaved };
+// settings from before the free walk: no old speed cap, and every program has a warm-up and a cool-down
+if (cfgSaved.walkSpeed === undefined) cfg.cap = MAX_SPEED;
+if (!cfg.warm) cfg.warm = 5;
+if (!cfg.cool) cfg.cool = 3;
+['zoneBy', 'inclCap', 'warmOn', 'coolOn'].forEach(k => delete cfg[k]);
 const zn = z => ZONE_NAMES[z] || '';
-const MIN_ZONE_SPEED = 5;
+const MIN_ZONE_SPEED = 5, MIN_WALK_SPEED = 3.5;   // the zone hold never goes slower than this
 const hr = DEMO ? new DemoHeartRate(log, store, () => machine, TIME_SCALE, Number(params.get('hr') || 0)) : new HeartRate(log, store);
 
 function show(id) {
@@ -101,12 +105,12 @@ document.addEventListener('visibilitychange', () => {
 
 // ================= HOME: a start wizard =================
 // before the wizard (w1): the treadmill connects by itself; the home shows w1 whenever it is not connected.
-// The wizard: w2 free run or route (route: later), w3 zone hold with the strap, w4 warm-up and start.
+// The wizard: w2 free run, free walk or route (route: later), w3 zone hold with the strap, and start.
 let wstep = 2, shownStep = 0, autoTried = false, freshLink = false;
 function goStep(n) { wstep = n; showHomeStep(); }
 function showHomeStep() {
   const n = tm.connected ? wstep : 1;
-  ['w1', 'w2', 'w3', 'w4'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== n));
+  ['w1', 'w2', 'w3'].forEach((id, i) => $(id).classList.toggle('hidden', i + 1 !== n));
   $('wDots').classList.toggle('hidden', n === 1);
   [...$('wDots').children].forEach((d, i) => d.classList.toggle('on', i < n - 1));
   if (n !== shownStep) {
@@ -118,21 +122,19 @@ function showHomeStep() {
 const hrUsable = () => hr.state === 'connected' || hr.state === 'lost';
 function wizardUI() {
   const on = tm.state === 'connected';
-  $('btnFree').disabled = !on;
-  $('w4Hint').textContent = on ? 'A gomb megnyomása után elindul a futópad.' : 'A futópad nincs csatlakoztatva. Menj vissza a csatlakozáshoz.';
   // zone hold: connect the strap here
   const z = cfg.zone > 0, usable = hrUsable();
   document.querySelectorAll('#zoneYN button').forEach(b => b.classList.toggle('on', (b.dataset.yn === '1') === z));
   $('hrCard').classList.toggle('hidden', !z);
   $('zoneCard').classList.toggle('hidden', !z);
-  $('w3Next').disabled = z && !usable;
-  $('w3Hint').textContent = z && !usable ? 'Csatlakozz a pulzusmérőhöz, vagy válaszd a Nem-et.' : '';
+  $('btnFree').disabled = !on || (z && !usable);
+  $('w3Hint').textContent = z && !usable ? 'Csatlakozz a pulzusmérőhöz, vagy válaszd a Nem-et.' : 'Elindul a futópad, bemelegítéssel kezdesz.';
   renderSaveLine();
 }
-$('optFree').onclick = () => goStep(3);
+const pickKind = k => { cfg.kind = k; saveCfg(); goStep(3); };
+$('optFree').onclick = () => pickKind('run');
+$('optWalk').onclick = () => pickKind('walk');
 $('w3Back').onclick = () => goStep(2);
-$('w3Next').onclick = () => goStep(4);
-$('w4Back').onclick = () => goStep(3);
 document.querySelectorAll('#zoneYN button').forEach(b => b.onclick = () => {
   if (b.dataset.yn === '1') cfg.zone = cfg.lastZone || 2;
   else { if (cfg.zone) cfg.lastZone = cfg.zone; cfg.zone = 0; }
@@ -190,8 +192,9 @@ async function autoConnect() {
 // the belt already moves when the link comes up (the run started on the machine): straight to the run screen
 function startMidRun() {
   log('A futópad már megy (' + num(machine.speed) + ' km/h): rögtön a futás képernyő, bemelegítés nélkül');
-  startFreeRun({ zoneWanted: cfg.zone > 0 });
-  toast('A futópad már megy: a futás indul');
+  const kind = machine.speed <= cfg.walkCap + 0.05 ? 'walk' : 'run';
+  startFreeRun({ zoneWanted: cfg.zone > 0, kindAuto: kind === 'walk' }, kind);
+  toast('A futópad már megy: ' + route.name.toLowerCase());
   if (hrUsable()) zoneOnLateStrap(); else autoConnectHr('a futás már megy');
 }
 
@@ -248,7 +251,7 @@ async function autoConnectHr(why) {
 // a run that started without the strap (it was already going on the machine): zone hold comes on once the strap is in
 function zoneOnLateStrap() {
   if (!run || run.finished || !run.zoneWanted || run.zone || !hrUsable()) return;
-  run.zone = cfg.zone; run.zoneOn = true; run.zoneBy = cfg.zoneBy;
+  run.zone = cfg.zone; run.zoneOn = true;
   run.zDir = 0; run.zSince = run.time; run.zAdjAt = run.time;
   $('rName').textContent = route.name + ' · ' + zn(run.zone);
   log('Pulzusmérő megvan: zónatartás (' + zn(run.zone) + ') bekapcsolva');
@@ -258,37 +261,27 @@ function zoneOnLateStrap() {
 hr.addEventListener('hr', () => { setHrLive(); if (run && !run.finished) renderHr(); });
 
 // ----- settings: zone hold, warm-up, cool-down -----
+// the speed steppers: button id → setting, lowest, highest
+const SPEEDS = {
+  rs: ['runSpeed', () => 4, () => cfg.cap], cap: ['cap', () => Math.max(6, cfg.runSpeed), () => MAX_SPEED],
+  wk: ['walkSpeed', () => MIN_WALK_SPEED, () => cfg.walkCap], wc: ['walkCap', () => cfg.walkSpeed, () => 7.5],
+  ws: ['warmSpeed', () => 3, () => 10], ww: ['warmWalk', () => 2, () => 6], cs: ['coolSpeed', () => 3, () => 10], cw: ['coolWalk', () => 2, () => 6] };
 function saveCfg() { store.set('cfg', cfg); renderSettings(); }
 function renderSettings() {
   const b = zoneBounds(cfg.maxHr);
   // the zone-hold step: name, colour and bpm range
   document.querySelectorAll('#zoneSeg button').forEach(x => { const z = Number(x.dataset.z); x.style.setProperty('--zc', ZONE_COLOURS[z]); x.classList.toggle('on', z === cfg.zone); });
   [2, 3, 4].forEach(z => { $('zr' + z).textContent = b[z - 1] + '–' + b[z]; });
-  // the warm-up step
-  document.querySelectorAll('#warmYN button').forEach(x => x.classList.toggle('on', (x.dataset.yn === '1') === cfg.warmOn));
-  document.querySelectorAll('#coolYN button').forEach(x => x.classList.toggle('on', (x.dataset.yn === '1') === cfg.coolOn));
-  $('btnFree').textContent = cfg.warmOn ? 'Indulás · bemelegítés' : 'Indulás';
   // the settings screen
   $('zoneList').innerHTML = [1, 2, 3, 4, 5].map(z => `<div class="zrow${z === (cfg.zone || cfg.lastZone) ? ' on' : ''}"><i style="background:${ZONE_COLOURS[z]}"></i><span style="color:#fff">${zn(z)}</span><em>${b[z - 1]}–${b[z]}</em></div>`).join('');
   $('maxVal').textContent = cfg.maxHr;
-  $('capVal').textContent = num(cfg.cap);
-  document.querySelectorAll('#zoneBySeg button').forEach(x => x.classList.toggle('on', x.dataset.by === cfg.zoneBy));
-  $('capRow').classList.toggle('hidden', cfg.zoneBy === 'incline');
-  $('inclCapRow').classList.toggle('hidden', cfg.zoneBy === 'speed');
-  $('inclCapVal').textContent = cfg.inclCap;
-  $('zoneNote').textContent = cfg.zoneBy === 'incline' ? 'A sebesség az marad, amit beállítasz. Zóna fölött csökkenti, alatta emeli az emelkedőt, 1 %-os lépésekben. Gyalogláshoz indulj lassan, pl. 5,5 km/h-val.'
-    : cfg.zoneBy === 'both' ? 'Zóna fölött előbb az emelkedőt veszi vissza, aztán lassít. Alatta előbb gyorsít a plafonig, aztán emeli az emelkedőt.'
-    : 'Zóna fölött lassít, alatta gyorsít, 0,5 km/h-s lépésekben.';
-  $('zoneFoot').textContent = (cfg.zoneBy === 'incline' ? 'Ha 0 %-on is magas a pulzus, lassít, de ' + MIN_ZONE_SPEED + ' km/h alá nem megy.' : MIN_ZONE_SPEED + ' km/h alá nem lassít, a plafonok fölé nem megy.') + ' A zónák a max. pulzusból számolódnak.';
   document.querySelectorAll('#warmSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === cfg.warm));
   document.querySelectorAll('#coolSeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === cfg.cool));
-  $('wsVal').textContent = num(cfg.warmSpeed); $('rsVal').textContent = num(cfg.runSpeed); $('csVal').textContent = num(cfg.coolSpeed);
+  Object.entries(SPEEDS).forEach(([id, [key]]) => { $(id + 'Val').textContent = num(cfg[key]); });
   if (typeof wizardUI === 'function' && $('wDots')) wizardUI();
 }
 const clampStep = (v, d, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v + d)) * 10) / 10;
 document.querySelectorAll('#zoneSeg button').forEach(b => b.onclick = () => { cfg.zone = cfg.lastZone = Number(b.dataset.z); saveCfg(); });
-document.querySelectorAll('#warmYN button').forEach(b => b.onclick = () => { cfg.warmOn = b.dataset.yn === '1'; saveCfg(); });
-document.querySelectorAll('#coolYN button').forEach(b => b.onclick = () => { cfg.coolOn = b.dataset.yn === '1'; saveCfg(); });
 // the settings screen: from the gear on the home screen and from the steps
 function openSettings() { show('settings'); renderSettings(); }
 $('btnSettings').onclick = openSettings;
@@ -298,17 +291,10 @@ document.querySelectorAll('#warmSeg button').forEach(b => b.onclick = () => { cf
 document.querySelectorAll('#coolSeg button').forEach(b => b.onclick = () => { cfg.cool = Number(b.dataset.v); saveCfg(); });
 $('maxDn').onclick = () => { cfg.maxHr = clampStep(cfg.maxHr, -1, 130, 220); saveCfg(); };
 $('maxUp').onclick = () => { cfg.maxHr = clampStep(cfg.maxHr, 1, 130, 220); saveCfg(); };
-document.querySelectorAll('#zoneBySeg button').forEach(b => b.onclick = () => { cfg.zoneBy = b.dataset.by; saveCfg(); });
-$('inclCapDn').onclick = () => { cfg.inclCap = clampStep(cfg.inclCap, -1, 1, MAX_INCLINE); saveCfg(); };
-$('inclCapUp').onclick = () => { cfg.inclCap = clampStep(cfg.inclCap, 1, 1, MAX_INCLINE); saveCfg(); };
-$('capDn').onclick = () => { cfg.cap = clampStep(cfg.cap, -0.5, 6, MAX_SPEED); saveCfg(); };
-$('capUp').onclick = () => { cfg.cap = clampStep(cfg.cap, 0.5, 6, MAX_SPEED); saveCfg(); };
-$('wsDn').onclick = () => { cfg.warmSpeed = clampStep(cfg.warmSpeed, -0.5, 3, 10); saveCfg(); };
-$('wsUp').onclick = () => { cfg.warmSpeed = clampStep(cfg.warmSpeed, 0.5, 3, 10); saveCfg(); };
-$('rsDn').onclick = () => { cfg.runSpeed = clampStep(cfg.runSpeed, -0.5, 4, MAX_SPEED); saveCfg(); };
-$('rsUp').onclick = () => { cfg.runSpeed = clampStep(cfg.runSpeed, 0.5, 4, MAX_SPEED); saveCfg(); };
-$('csDn').onclick = () => { cfg.coolSpeed = clampStep(cfg.coolSpeed, -0.5, 3, 10); saveCfg(); };
-$('csUp').onclick = () => { cfg.coolSpeed = clampStep(cfg.coolSpeed, 0.5, 3, 10); saveCfg(); };
+Object.entries(SPEEDS).forEach(([id, [key, lo, hi]]) => {
+  $(id + 'Dn').onclick = () => { cfg[key] = clampStep(cfg[key], -0.5, lo(), hi()); saveCfg(); };
+  $(id + 'Up').onclick = () => { cfg[key] = clampStep(cfg[key], 0.5, lo(), hi()); saveCfg(); };
+});
 
 // ================= GOOGLE SHEET + DRIVE =================
 const cloud = new Cloud(store, log, DEMO || location.hostname === 'localhost');
@@ -547,11 +533,11 @@ function updateSync() {
 }
 // step 4: one line on where the run will be saved
 function renderSaveLine() {
-  const el = $('w4Save'); if (!el) return;
+  const el = $('saveLine'); if (!el) return;
   if (DEMO) { el.innerHTML = '<span>Demó: a futás nem kerül a táblázatba.</span>'; return; }
   if (cloud.linked) { el.innerHTML = '<span>A futás a Google-táblázatba kerül <span class="neon">✓</span></span>'; return; }
-  el.innerHTML = '<span>Még nincs összekötve a Google-táblázattal. A futás addig a telefonon vár.</span><button id="w4Link">Összekötés</button>';
-  $('w4Link').onclick = openTable;
+  el.innerHTML = '<span>Még nincs összekötve a Google-táblázattal. A futás addig a telefonon vár.</span><button id="saveLink">Összekötés</button>';
+  $('saveLink').onclick = openTable;
 }
 function openTable() { updateSync(); $('tableSheet').classList.remove('hidden'); }
 $('btnCloseTable').onclick = () => $('tableSheet').classList.add('hidden');
@@ -770,15 +756,16 @@ function updateProfile() {
 
 // ================= RUN =================
 function newRun() {
-  return { routeId: route.id, routeName: route.name, mode, startedAt: Date.now(), dist: 0, time: 0, climb: 0,
+  const kind = route.free ? route.kind : 'route', walk = kind === 'walk';
+  return { routeId: route.id, routeName: route.name, kind, mode, startedAt: Date.now(), dist: 0, time: 0, climb: 0,
     chunks: [], chunkStart: { d: 0, t: 0 }, kmTimes: [], lastTick: 0, finished: false, completed: false,
     autoIncline: mode > 0, lastInclineSent: null, lastInclineAt: 0, prevMachineIncline: null, lostAt: 0, lostSpeed: 0, everMoved: false,
     // warm-up before the route; the route's time and distance start after it
-    phase: warmMin() > 0 ? 'warm' : 'run', warmLeft: warmMin() * 60, warmSpeed: cfg.warmSpeed, runSpeed: cfg.runSpeed, started: false,
-    needRunSpeed: warmMin() > 0 || (cfg.zone > 0 && hrUsable()),
+    phase: 'warm', warmLeft: cfg.warm * 60, warmSpeed: walk ? cfg.warmWalk : cfg.warmSpeed, runSpeed: walk ? cfg.walkSpeed : cfg.runSpeed, started: false,
+    needRunSpeed: true,
     // pulse and zone hold
     hrSum: 0, hrTime: 0, hrMax: 0, zt: [0, 0, 0, 0, 0, 0], zone: hrUsable() ? cfg.zone : 0, zoneOn: cfg.zone > 0 && hrUsable(),
-    zoneBy: cfg.zoneBy, zDir: 0, zSince: 0, zAdjAt: 0, zDown: 0, zUp: 0, zMin: null, zMax: null, zIMin: null, zIMax: null, inclineAdj: 0, spFallback: 0 };
+    zoneBy: route.free ? 'both' : 'speed', zTurn: 0, zUps: 0, zRef: null, zHold: false, zDir: 0, zSince: 0, zAdjAt: 0, zDown: 0, zUp: 0, zMin: null, zMax: null, zIMin: null, zIMax: null, inclineAdj: 0 };
 }
 function startRun(resumeData) {
   run = resumeData ? { ...newRun(), phase: 'run', needRunSpeed: false, ...resumeData } : newRun();
@@ -791,38 +778,46 @@ function startRun(resumeData) {
   $('rName').textContent = route.name + (route.free && run.zone ? ' · ' + zn(run.zone) : '');
   $('rTotal').textContent = route.free ? 'km' : '/ ' + kmStr(route.total);
   $('rMode').textContent = run.mode ? '· ' + run.mode + ' %' : '';
-  $('btnEnd').textContent = coolMin() ? 'Végeztem · levezetés' : 'Végeztem';
+  $('btnEnd').textContent = 'Végeztem · levezetés';
   show('run');
   if (!route.free) { buildRunMap(); drawDone(); }
   keepAwake(true);
   render();
-  log('Futás indul: ' + route.name + ' · emelkedő ' + run.mode + ' %' + (run.phase === 'warm' ? ' · bemelegítés ' + warmMin() + ' perc' : '')
+  log('Futás indul: ' + route.name + ' · emelkedő ' + run.mode + ' %' + (run.phase === 'warm' ? ' · bemelegítés ' + cfg.warm + ' perc' : '')
     + (run.zoneOn ? ' · zónatartás Z' + run.zone : '') + (ghost ? ' · csúcs ' + clock(ghost.time) : ''));
 }
 // ----- a run without a route: warm-up, zone hold for as long as you like, then cool-down -----
-const makeFreeRoute = () => ({ id: 'free', name: 'Szabad futás', total: 500000, hasEle: false, samples: [{ lat: 0, lon: 0, d: 0, es: 0 }], eleMin: 0, eleMax: 0, free: true });
-function startFreeRun(resumeData) {
+const FREE_NAMES = { run: 'Szabad futás', walk: 'Szabad séta' };
+const makeFreeRoute = kind => ({ id: 'free', kind, name: FREE_NAMES[kind], total: 500000, hasEle: false, samples: [{ lat: 0, lon: 0, d: 0, es: 0 }], eleMin: 0, eleMax: 0, free: true });
+function startFreeRun(resumeData, kind = cfg.kind) {
   if (!tm.connected) return;
   if (freeSaved === undefined) freeSaved = route;
-  route = makeFreeRoute();
+  route = makeFreeRoute(kind);
   startRun(resumeData);
 }
 function restoreRoute() { if (freeSaved !== undefined) { route = freeSaved; freeSaved = undefined; } }
 $('btnFree').onclick = () => {
   if (!tm.connected) return;
   startFreeRun();
-  if (machine.speed <= 0.05) { tm.start(); log('Futópad indítása (szabad futás)'); }
+  if (machine.speed <= 0.05) { tm.start(); log('Futópad indítása (' + route.name + ')'); }
 };
 $('btnEnd').onclick = () => {
   if (!run || run.finished) return;
   if (run.everMoved) finishRun(false); else abandonRun();
 };
+// started on the machine at walking speed, then it was turned up to a run: from here on it counts as a run
+function walkBecameRun() {
+  run.kindAuto = false; run.kind = 'run'; run.zTurn = 0;
+  route = makeFreeRoute('run'); run.routeName = route.name;
+  $('rName').textContent = route.name + (run.zone ? ' · ' + zn(run.zone) : '');
+  log('A séta futásra váltott (' + num(machine.speed) + ' km/h)');
+}
 function endWarm() {
   if (!run || run.phase !== 'warm') return;
   run.phase = 'run'; run.warmLeft = 0; run.lastTick = 0; run.needRunSpeed = true;
   if (tm.connected && machine.speed > 0.05) { tm.setSpeed(run.runSpeed); lastCmdAt = performance.now(); run.needRunSpeed = false; }
   run.zAdjAt = run.time; run.zSince = run.time;
-  toast('Indul az útvonal · ' + num(run.runSpeed) + ' km/h');
+  toast((route.free ? 'Bemelegítés kész · ' : 'Indul az útvonal · ') + num(run.runSpeed) + ' km/h');
   log('Bemelegítés vége');
   render();
 }
@@ -870,7 +865,7 @@ function addDistance(speedKmh, dt, filled) {
   if (route.hasEle && run.mode > 0) {
     const e0 = posAt(route, before).ele, e1 = posAt(route, run.dist).ele;
     if (e1 > e0) run.climb += (e1 - e0) * run.mode / 100;
-  }
+  } else if (route.free) run.climb += (run.dist - before) * machine.incline / 100;   // no route: the belt's own incline
   // 50 m chunks for the pace colours
   const c = run.chunkStart;
   if (run.dist - c.d >= 50 || run.dist >= route.total) {
@@ -907,6 +902,7 @@ tm.addEventListener('data', e => {
   if (moving) {
     if (run.needRunSpeed) { run.needRunSpeed = false; tm.setSpeed(run.runSpeed); lastCmdAt = now; run.zAdjAt = run.time; }
     run.started = true; run.everMoved = true;
+    if (run.kindAuto && d.speed > cfg.walkCap + 0.3) walkBecameRun();
     addDistance(d.speed, dt);
     pulseTick(dt);
   }
@@ -923,8 +919,9 @@ function pulseTick(dt) {
   }
 }
 // ----- zone hold: above the zone it eases off, below it it adds, with time for the pulse to follow -----
-// by speed: 0.5 km/h steps (incline down only as a last resort); by incline: 1 % steps, the speed stays (slower only as a
-// last resort); both: above the zone first the incline, then the speed; below it first the speed up to the cap, then the incline.
+// free run: four adjustments out of five are the speed, the fifth the incline (80 / 20 %).
+// free walk: the other way round, and it never goes faster than the brisk walking speed.
+// route run: only the speed, the incline belongs to the route. A control with no room left passes its turn to the other.
 const routeIncline = () => run.mode > 0 && route.hasEle && run.autoIncline && !route.free;
 // the incline the app last asked for while the machine is still getting there, else the machine's own
 const curIncline = () => routeIncline() ? (run.inclineTarget ?? machine.incline)
@@ -934,25 +931,35 @@ function zoneControl() {
   if (machine.speed <= 0.05 || !hr.fresh || run.needRunSpeed) return;
   const b = zoneBounds(cfg.maxHr), lo = b[run.zone - 1], hi = b[run.zone], bpm = hr.bpm;
   const dir = bpm > hi ? -1 : bpm < lo ? 1 : 0;
+  // a pulse that does not follow several increases is probably a bad reading (loose or dry strap): then no more increases
+  if (run.zRef === null || bpm < run.zRef) run.zRef = bpm;
+  if (bpm >= run.zRef + 3 || !dir) { run.zRef = bpm; run.zUps = 0; run.zHold = false; }
   if (dir !== run.zDir) { run.zDir = dir; run.zSince = run.time; }
   if (!dir) return;
   const danger = bpm >= b[4];   // in Z5: ease off sooner and more
   const outFor = run.time - run.zSince, since = run.time - run.zAdjAt;
   if (!(danger ? outFor >= 5 && since >= 10 : outFor >= 15 && since >= 30)) return;
-  const by = run.zoneBy || 'speed', inc = curIncline(), inclCap = Math.min(MAX_INCLINE, cfg.inclCap);
-  const spDown = () => machine.speed > MIN_ZONE_SPEED + 0.05 ? (setZoneSpeed(Math.max(MIN_ZONE_SPEED, machine.speed - (danger ? 1 : 0.5)), -1), true) : false;
-  const spUp = () => machine.speed < cfg.cap - 0.05 ? (setZoneSpeed(Math.min(cfg.cap, machine.speed + 0.5), 1), true) : false;
-  const inDown = () => inc > 0 ? (changeIncline(-(danger ? 2 : 1)), true) : false;
-  const inUp = () => inc < inclCap ? (changeIncline(bpm < lo - 10 ? 2 : 1), true) : false;
-  if (dir < 0) {
-    if (by === 'speed') { spDown() || inDown(); }
-    else if (by === 'incline') { if (!inDown() && spDown()) run.spFallback++; }
-    else { inDown() || spDown(); }
-  } else {
-    if (by === 'speed') { (run.inclineAdj < 0 && inUp()) || spUp(); }
-    else if (by === 'incline') { if (run.spFallback > 0 && spUp()) run.spFallback--; else inUp(); }
-    else { spUp() || inUp(); }
+  const inc = curIncline(), walk = run.kind === 'walk', cap = walk ? cfg.walkCap : cfg.cap, slowest = walk ? MIN_WALK_SPEED : MIN_ZONE_SPEED;
+  const speedStep = () => {
+    const from = machine.speed, to = dir < 0 ? Math.max(slowest, from - (danger ? 1 : 0.5)) : Math.min(cap, from + 0.5);
+    if (dir < 0 ? to > from - 0.05 : to < from + 0.05) return false;
+    setZoneSpeed(to, dir); return true;
+  };
+  const inclineStep = () => {
+    if (dir < 0 ? inc <= 0 : inc >= MAX_INCLINE) return false;
+    changeIncline(dir < 0 ? (danger ? -2 : -1) : bpm < lo - 10 ? 2 : 1); return true;
+  };
+  if (dir < 0) { run.zUps = 0; run.zRef = null; }
+  else if (run.zUps >= 4) { if (!run.zHold) log('Zónatartás: négy nehezítés után sem emelkedett a pulzus (' + bpm + '), nem nehezít tovább'); run.zHold = true; return; }
+  let done;
+  if (run.kind === 'route') done = speedStep();
+  else {
+    const [main, side] = walk ? [inclineStep, speedStep] : [speedStep, inclineStep];
+    const sideTurn = !danger && run.zTurn >= 4;
+    done = sideTurn ? side() || main() : main() || side();
+    if (done) run.zTurn = sideTurn ? 0 : run.zTurn + 1;
   }
+  if (done && dir > 0) run.zUps++;
 }
 function setZoneSpeed(v, dir) {
   const from = machine.speed; v = Math.round(v * 10) / 10;
@@ -964,8 +971,7 @@ function setZoneSpeed(v, dir) {
   log('Zónatartás: ' + num(from) + ' → ' + num(v) + ' km/h (pulzus ' + hr.bpm + ')');
 }
 function changeIncline(delta) {
-  const from = curIncline(), inclCap = Math.min(MAX_INCLINE, cfg.inclCap);
-  const to = Math.max(0, Math.min(delta > 0 ? inclCap : MAX_INCLINE, from + delta));
+  const from = curIncline(), to = Math.max(0, Math.min(MAX_INCLINE, from + delta));
   if (to === from) return;
   if (routeIncline()) { run.inclineAdj += to - from; run.lastInclineSent = null; run.lastInclineAt = 0; inclineControl(); }   // shift the route's incline
   else { tm.setIncline(to); lastInclCmdAt = performance.now(); run.zInclCmd = to; }
@@ -1052,7 +1058,7 @@ function finishRun(completed) {
   const rec = { id: 'r' + run.startedAt.toString(36) + Math.random().toString(36).slice(2, 6), at: run.startedAt, routeId: run.routeId, routeName: run.routeName,
     dist: Math.round(run.dist), time: Math.round(run.time), climb: Math.round(run.climb), mode: run.mode, completed, total: Math.round(route.total), splits,
     chunks: run.chunks.map(c => [Math.round(c.a), Math.round(c.b), Math.round(c.pace), c.filled ? 1 : 0]), synced: false };
-  if (route.free) { rec.free = true; rec.total = rec.dist; }
+  if (route.free) { rec.free = true; rec.kind = run.kind; rec.total = rec.dist; }
   if (run.hrTime >= 30) { rec.hrAvg = Math.round(run.hrSum / run.hrTime); rec.hrMax = run.hrMax; rec.zt = run.zt.slice(1).map(Math.round); }
   if (run.zone && (run.zDown || run.zUp || run.zMin !== null)) rec.zh = { z: run.zone, by: run.zoneBy || 'speed', dn: run.zDown, up: run.zUp, lo: run.zMin, hi: run.zMax, ilo: run.zIMin, ihi: run.zIMax };
   saveLocalRun(rec);
@@ -1066,11 +1072,11 @@ function finishRun(completed) {
 }
 // ----- cool-down after the finish: slow speed, flat, then the treadmill stops -----
 function startCool() {
-  if (!coolMin() || !tm.connected || machine.speed <= 0.05) return;
-  cool = { left: coolMin() * 60, last: 0, speed: cfg.coolSpeed };
-  tm.setIncline(0); tm.setSpeed(cfg.coolSpeed); lastCmdAt = performance.now();
+  if (!tm.connected || machine.speed <= 0.05) return;
+  cool = { left: cfg.cool * 60, last: 0, speed: run.kind === 'walk' ? cfg.coolWalk : cfg.coolSpeed };
+  tm.setIncline(0); tm.setSpeed(cool.speed); lastCmdAt = performance.now();
   $('dRunText').textContent = 'Levezetés · ' + clock(cool.left) + ' · ' + num(cool.speed) + ' km/h';
-  log('Levezetés ' + coolMin() + ' perc, ' + num(cfg.coolSpeed) + ' km/h');
+  log('Levezetés ' + cfg.cool + ' perc, ' + num(cool.speed) + ' km/h');
 }
 function coolTick(d, now) {
   if (!cool) { $('dRunText').textContent = 'A futópad még megy.'; return; }
@@ -1101,7 +1107,7 @@ function showDone(rec) {
   $('doneMapWrap').classList.toggle('hidden', !!rec.free);
   if (rec.free) {
     const zt = rec.zt || [], tot = zt.reduce((a, b) => a + b, 0);
-    $('dCompare').innerHTML = rec.zh && tot ? `<b>${Math.round((zt[rec.zh.z - 1] || 0) / tot * 100)} %</b>&nbsp; a ${zn(rec.zh.z).toLowerCase()} zónában · útvonal nélkül` : 'Útvonal nélküli futás.';
+    $('dCompare').innerHTML = rec.zh && tot ? `<b>${Math.round((zt[rec.zh.z - 1] || 0) / tot * 100)} %</b>&nbsp; a ${zn(rec.zh.z).toLowerCase()} zónában · útvonal nélkül` : rec.kind === 'walk' ? 'Útvonal nélküli séta.' : 'Útvonal nélküli futás.';
   } else
   $('dCompare').innerHTML =
     res.kind === 'record' ? `<b class="neon">${signedClock(res.delta)}</b>&nbsp; az eddigi legjobbadhoz (${clock(res.prevBest)})`
@@ -1340,6 +1346,7 @@ function renderHr() {
   it.textContent = itag; it.className = 'sptag ' + (iboxCls || 'z') + (itag ? '' : ' hidden');
   $('inclBox').classList.toggle('dn', iboxCls === 'dn'); $('inclBox').classList.toggle('up', iboxCls === 'up');
   let ban = banner;
+  if (!ban && strip && run.zoneOn && run.phase === 'run' && run.zHold && fresh) ban = { kind: 'warn', title: 'A pulzus nem emelkedik', sub: 'Nem nehezít tovább · nézd meg, jól áll-e a pánt' };
   if (!ban && strip && run.zoneOn && run.phase === 'run' && run.everMoved && !fresh) ban = { kind: 'warn', title: 'Nincs pulzusjel', sub: st === 'lost' ? 'A pánt kiesett · a sebesség marad, amíg vissza nem jön' : 'Nincs bőrkontaktus · nedvesítsd meg a pántot' };
   $('hrBan').classList.toggle('hidden', !ban);
   $('mapWrap').classList.toggle('ban', !!ban);
