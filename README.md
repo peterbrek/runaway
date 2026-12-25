@@ -17,7 +17,7 @@ Utána lépésről lépésre:
 1. **Program:** Szabad séta vagy Szabad futás. Az útvonal futása egyelőre nem választható (hamarosan).
 2. **Zónatartás:** az app magától csatlakozik a pulzusmérőhöz (az egyszer már használt pántodhoz koppintás nélkül). Ha sikerült, három szint közül választasz: **Könnyű**, **Közepes** vagy **Erős**, és a koppintással rögtön indul a futópad. Az **Indulás zónatartás nélkül** gomb mindig működik, akkor is, ha a pulzusmérő nem csatlakozott vagy még csatlakozik; ha van pulzusadat, futás közben látszik.
 
-Minden program bemelegítéssel kezdődik (futás közben a **Bemelegítés kihagyása** gombbal átugorható), és a **Végeztem** gomb után levezetéssel ér véget, a végén megáll a gép.
+Minden program bemelegítéssel kezdődik (nem ugorható át), és a **Végeztem · levezetés** gomb után levezetéssel ér véget, a végén megáll a gép.
 
 **Beállítások** (fogaskerék fent): a futótempó és a legnagyobb sebesség, a sétatempó és a tempós séta sebessége, max. pulzus, a bemelegítés és a levezetés hossza és sebessége (külön futáshoz és sétához). Ezeket egyszer állítod be.
 
@@ -43,7 +43,9 @@ A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 6
 
 **Futás közbeni képernyő (szabad séta és futás):** felül a sebesség, az emelkedő és (ha van adat) a pulzus, alatta a zónatartás blokkja, alatta a megtett táv és az idő, mind külön dobozban. Amikor az app állít valamit, az a doboz színes keretet kap, és a zónatartás blokkja kiírja, mit és miért; különben azt mutatja, mennyi időt voltál a zónában. Bemelegítés alatt az idő helyén a visszaszámlálás megy. Az útvonal futásának képernyője más (térképpel), az később készül el.
 
-**Szünet:** ha megállítod a gépet (az appban vagy a gépen), és újraindítod, az app visszaáll a szünet előtti sebességre és emelkedőre. Szünet közben a képernyő kiírja, mire áll majd vissza. Folytatás után 90 másodpercig a zónatartás nem nehezít, hogy a pulzus utolérje a terhelést (könnyíteni közben is tud).
+**Szünet:** ha megállítod a gépet (az appban vagy a gépen), és újraindítod, az app visszaáll a szünet előtti sebességre és emelkedőre. Szünet közben a képernyő kiírja, mire áll majd vissza, a **Végeztem** gomb pedig levezetés nélkül zárja le az edzést. Folytatás után 90 másodpercig a zónatartás nem nehezít, hogy a pulzus utolérje a terhelést (könnyíteni közben is tud).
+
+**Ha a gépen állítod le, és nem nyomod meg a Végeztem gombot:** az edzés nem vész el. Az app menet közben félpercenként és megálláskor eltesz egy mentést (100 méter fölött), és a következő megnyitáskor befejezett edzésként kerül a táblázatba.
 
 **Szint útvonal nélkül:** szabad futásnál és sétánál a megmászott métert a gép emelkedőjéből és a megtett távból számolja, ez is beleszámít a jelvényekbe. A naplóban „Szabad futás”, illetve „Szabad séta” néven szerepelnek.
 
@@ -64,7 +66,7 @@ Az app mindig a legújabb változattal fut:
 - **Induláskor** először megnézi, van-e újabb változat fent. Ha van, azzal töltődik be, és csak utána csatlakozik a futópadhoz.
 - **Háttérből visszatérve:** ha a Bluefy legalább egy percig a háttérben volt, és közben új változat került fel, újratölt.
 - **Futás közben soha:** futás, levezetés vagy az eredmény képernyő alatt nem tölt újra, hanem megvárja, amíg visszajössz a kezdőlapra.
-- Frissítés után egy pillanatra ez látszik: „Frissítve a legújabb változatra”. A Hibakeresés első sora mutatja, melyik változat fut.
+- A Hibakeresés első sora mutatja, melyik változat fut.
 
 Ehhez a `version.json` tartalmazza a legutóbbi kiadás azonosítóját. **Feltöltés előtt mindig futtasd: `node tools/kiadas.mjs`.** Ez új azonosítót ír a `version.json`-ba és az `index.html`-be, és minden saját JS-fájl hivatkozását erre állítja, így a böngésző biztosan az új fájlokat tölti le.
 

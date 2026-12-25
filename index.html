@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my2t9zzq">
+<meta name="runaway-build" content="my2u09w9">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,7 +93,6 @@
   .msg.warn { background: #2A1608; color: #FFC9A3; border: 1px solid #FF8A3D; }
   #linkCard a { color: var(--neon); }
   #linkInput { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid #2A2A2A; background: #0B0B0B; color: #fff; font: 14px Inter, sans-serif; -webkit-user-select: text; user-select: text; }
-  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 24px); z-index: 4000; padding: 12px 18px; border-radius: 99px; background: var(--neon); color: #0B0B0B; font-weight: 700; font-size: 14px; white-space: nowrap; }
 
   /* ---------- run ---------- */
   #run { position: fixed; inset: 0; padding: calc(var(--sat) + 8px) 16px calc(var(--sab) + 10px); gap: 0; }
@@ -125,16 +124,10 @@
   .profile svg { display: block; width: 100%; height: 100%; }
   .bottom { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
   .round { position: relative; width: 74px; height: 74px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--neon); color: #0B0B0B; flex-shrink: 0; }
-  .round.big { width: auto; padding: 0 30px; border-radius: 99px; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; }
-  .lockbtn { width: 52px; height: 52px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: #1E1E1E; flex-shrink: 0; }
-  .hint { font-size: 12px; line-height: 1.35; color: #9A9A9A; }
+  .hint { margin-top: 8px; min-height: 18px; font-size: 13px; line-height: 1.35; color: #9A9A9A; text-align: center; }
+  .bottom #btnEnd { flex: 1; height: 74px; margin: 0; border-radius: 99px; font-size: 17px; font-weight: 700; }
   .banner { position: absolute; left: 16px; right: 16px; top: calc(var(--sat) + 8px); z-index: 900; padding: 12px 14px; border-radius: 16px; background: #2A1508; border: 1px solid var(--warn); color: #F2C7A8; font-size: 13px; line-height: 1.35; }
   .banner b { display: block; font-size: 15px; color: #FFD2B3; margin-bottom: 2px; }
-  .lock { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.01); display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--sab) + 120px); }
-  .lock span { padding: 10px 16px; border-radius: 99px; background: rgba(20,20,20,.9); font-size: 13px; color: #CFCFCF; }
-  /* hold-to-finish ring around the play button: hidden on a short tap, appears after 0.25 s and grows until the hold fires (1.5 s) */
-  .holdring { position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--neon); opacity: 0; transform: scale(.9); transition: opacity .12s, transform .12s; pointer-events: none; }
-  .holding .holdring { opacity: 1; transform: scale(1); transition: opacity .2s .25s, transform 1.25s linear .25s; }
 
   /* ---------- done ---------- */
   #done { min-height: calc(100dvh + 2px); display: block; padding: calc(var(--sat) + 14px) 18px calc(var(--sab) + 24px); }
@@ -207,7 +200,6 @@
   .mapwrap.ban #chipLeft { top: 70px; } .mapwrap.ban #chipLegend { display: none; }
   .ghostchip b.ahead { color: #3DDC84; } .ghostchip b.behind { color: #FF9F43; }
   .ghost { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--neon); background: rgba(212,255,63,.18); box-sizing: border-box; }
-  .skipbtn { margin-top: 6px; padding: 6px 12px; font-size: 12px; background: #1E1E1E; }
   .hrcard { margin-top: 18px; }
   .hrcard .card { margin-top: 8px; }
   .hrstats { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
@@ -271,12 +263,11 @@
   /* free walk and free run: only boxes, big enough to read from the belt. Order: speed, incline, pulse; zone hold; distance, time */
   #run:not(.free) .freeonly { display: none !important; }
   #run.free .run-top, #run.free .bigkm, #run.free #rStats, #run.free .mapwrap, #run.free .profile, #run.free #rMode, #run.free #rAuto, #run.free #zLab { display: none !important; }
-  #run.free .ctl { order: 1; margin-top: 0; flex: 1 1 0; min-height: 104px; max-height: 168px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  #run.free .ctl { order: 1; margin-top: 0; flex: 1 1 0; min-height: 104px; max-height: 180px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   #run.free .zstrip { order: 2; margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
-  #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 116px; max-height: 200px; }
-  #run.free #btnEnd { order: 4; margin-top: auto; padding: 16px 0; font-size: 16px; font-weight: 700; }
-  #run.free .bottom { order: 5; margin-top: 0; padding-top: 12px; }
-  #run.free .ctl.main { margin-bottom: 10px; }
+  #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 116px; max-height: 230px; }
+  #run.free .hint { order: 4; margin-top: auto; padding-top: 8px; min-height: 26px; }
+  #run.free .bottom { order: 5; }
   #run.free .box { padding: 12px 8px 12px 14px; border-radius: 16px; align-items: stretch; }
   #run.free .box > div { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
   #run.free .box .l { font-size: 13px; }
@@ -445,7 +436,6 @@
   </div>
 </section>
 
-<div class="toast hidden" id="toast"></div>
 
 <!-- ================= RUN ================= -->
 <section id="run" class="screen hidden">
@@ -483,7 +473,6 @@
     <div class="box"><div><div class="l">Megtett táv</div><div><span class="v" id="rKmF">0,00</span><span class="u">km</span></div></div></div>
     <div class="box" id="timeBox"><div><div class="l" id="rTimeL">Idő</div><div><span class="v" id="rTimeF">0:00</span><span class="u" id="rTimeU"></span></div></div></div>
   </div>
-  <button class="wide freeonly" id="btnEnd">Végeztem</button>
   <div class="mapwrap" id="mapWrap">
     <div id="map"></div>
     <div class="chip" style="right:10px;top:10px" id="chipLeft"><span class="muted">Hátra</span> <b id="rLeft">0,00 km</b></div>
@@ -493,12 +482,11 @@
     <div class="hrban hidden" id="hrBan"><svg class="heart" width="22" height="20" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.7 3.7 1 7 1 C9 1 10.9 2 12 3.6 C13.1 2 15 1 17 1 C20.3 1 23 3.7 23 7.2 C23 11.8 19 15.5 12 21 Z"/></svg><div style="min-width:0"><b id="hrBanT"></b><span id="hrBanS"></span></div></div>
   </div>
   <div class="profile" id="profile"></div>
+  <div class="hint" id="rHint"></div>
   <div class="bottom">
-    <button class="round big" id="btnPlay">Start</button>
-    <button class="lockbtn" id="btnLock" aria-label="Képernyő zárolása"><svg width="17" height="20" viewBox="0 0 20 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="2" y="10" width="16" height="12" rx="2"/><path d="M6 10V7a4 4 0 0 1 8 0v3"/></svg></button>
-    <div><div class="hint" id="rHint">Nyomd meg a Startot vagy a gép START gombját, aztán a gépen állítsd a sebességet.</div><button class="skipbtn hidden" id="btnSkipWarm">Bemelegítés kihagyása</button></div>
+    <button class="round" id="btnPlay" aria-label="Indítás"></button>
+    <button class="wide" id="btnEnd">Végeztem</button>
   </div>
-  <div class="lock hidden" id="lockOverlay"><span>Zárolva · a feloldáshoz tartsd lenyomva</span></div>
 </section>
 
 <!-- ================= DONE ================= -->
@@ -639,6 +627,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my2t9zzq"></script>
+<script type="module" src="js/app.js?v=my2u09w9"></script>
 </body>
 </html>
