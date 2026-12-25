@@ -1,7 +1,7 @@
 // Runaway – the reward screen after a free walk or run.
 // New badges fly in one by one, spinning, with a burst; then they take turns. With no new badge the day still gets a medal,
 // made from what this training was good at. That medal is not collected, it is only for today.
-import { NEON, BLUE, PURPLE, ORANGE } from './badges.js?v=my2xf52w';
+import { NEON, BLUE, PURPLE, ORANGE } from './badges.js?v=my2xk1eo';
 
 // ---------- today's medal ----------
 const text = (t, unit, size) => c => `<text x="34" y="${unit ? 37 : 41}" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-style="italic" font-size="${size}" fill="${c}">${t}</text>`

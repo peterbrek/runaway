@@ -1,11 +1,11 @@
 // Runaway – pick a route (Google Drive folder or a file), connect the treadmill, run it on the map with the
 // incline following the route; runs go to the user's Google Sheet.
-import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2xf52w';
-import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2xf52w';
-import { Cloud } from './cloud.js?v=my2xf52w';
-import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2xf52w';
-import { Reward, medalOfTheDay } from './reward.js?v=my2xf52w';
-import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2xf52w';
+import { parseGpx, buildRoute, fillElevation, smoothElevation, posAt, gradeAt, nextClimb } from './route.js?v=my2xk1eo';
+import { Treadmill, DemoTreadmill, MAX_INCLINE, MAX_SPEED, errText } from './treadmill.js?v=my2xk1eo';
+import { Cloud } from './cloud.js?v=my2xk1eo';
+import { evaluate, routeResult, medalSvg, SECTIONS, PR_LABELS, prValue, dateTxt, thousands } from './badges.js?v=my2xk1eo';
+import { Reward, medalOfTheDay } from './reward.js?v=my2xk1eo';
+import { HeartRate, DemoHeartRate, zoneBounds, zoneOf, ZONE_COLOURS, ZONE_NAMES } from './hr.js?v=my2xk1eo';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -1183,7 +1183,7 @@ function showDone(rec) {
   $('dNewWrap').classList.toggle('hidden', !fresh.length || !!rec.free);
   if (rec.free) {
     rewardIsBadge = fresh.length > 0;
-    reward.play(fresh.length ? fresh.map((b, i) => ({ title: b.title, sub: b.sec === 'tav' ? 'Ennyit tettél meg összesen a gépen' : b.sec === 'szint' ? 'Ennyit másztál összesen' : b.sub === 'ma' ? 'Megszerezve ma' : b.sub, colour: secColour[b.sec], mk: b.mk, kicker: fresh.length > 1 ? 'Új jelvény · ' + (i + 1) + '/' + fresh.length : 'Új jelvény' }))
+    reward.play(fresh.length ? fresh.map((b, i) => ({ title: b.title, sub: b.sec === 'tav' ? 'Összesen ennyit már megtettél a gépen' : b.sec === 'szint' ? 'Összesen ennyit már megmásztál' : b.sub === 'ma' ? 'Megszerezve ma' : b.sub, colour: secColour[b.sec], mk: b.mk, kicker: fresh.length > 1 ? 'Új jelvény · ' + (i + 1) + '/' + fresh.length : 'Új jelvény' }))
       : [medalOfTheDay(rec, runs, zn, z => ZONE_COLOURS[z])]);
   }
   $('dNewTitle').textContent = fresh.length === 1 ? '1 új jelvény' : fresh.length + ' új jelvény';
