@@ -39,7 +39,7 @@ Ha az egyik már nem mehet tovább (pl. sétánál 12 % az emelkedő), a másika
 
 A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 60–70 %, közepes 70–80 %, erős 80–90 %, maximális 90–100 %). Ha a gépen kézzel állítasz sebességet vagy emelkedőt, onnan folytatja. A zónasávra koppintva a zónatartás szünetel. Ha a pánt jele kiesik, a sebesség marad.
 
-**Bemelegítés és levezetés:** a bemelegítés 3/5/10 perc, utána az app a futó- vagy sétatempóra vált, és indul az edzés. A levezetés 3/5 perc lassú sebességgel, emelkedő nélkül, aztán megállítja a gépet. Egyik sem számít bele az edzés idejébe és távjába.
+**Bemelegítés és levezetés:** a bemelegítés 3/5/10 perc, utána az app a futó- vagy sétatempóra vált, és indul az edzés. A levezetés 3/5 perc lassú sebességgel, emelkedő nélkül, aztán megállítja a gépet. Szabad sétánál és futásnál mindkettő beleszámít a távba, az időbe és a szintbe; az edzés a levezetés végén kerül a táblázatba. Az átlagpulzus és a zónában töltött idő csak a fő részre vonatkozik. Útvonal futásánál egyik sem számít bele, hogy az útvonal ideje összehasonlítható maradjon.
 
 **Futás közbeni képernyő (szabad séta és futás):** felül a sebesség, az emelkedő és (ha van adat) a pulzus, alatta a zónatartás blokkja, alatta a megtett táv és az idő, mind külön dobozban. Amikor az app állít valamit, az a doboz színes keretet kap, és a zónatartás blokkja kiírja, mit és miért; különben azt mutatja, mennyi időt voltál a zónában. Bemelegítés alatt az idő helyén a visszaszámlálás megy. Az útvonal futásának képernyője más (térképpel), az később készül el.
 
