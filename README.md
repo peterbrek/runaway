@@ -43,6 +43,8 @@ A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 6
 
 **Futás közbeni képernyő (szabad séta és futás):** felül a sebesség, az emelkedő és (ha van adat) a pulzus, alatta a zónatartás blokkja, alatta a megtett táv és az idő, mind külön dobozban. Amikor az app állít valamit, az a doboz színes keretet kap, és a zónatartás blokkja kiírja, mit és miért; különben azt mutatja, mennyi időt voltál a zónában. Bemelegítés alatt az idő helyén a visszaszámlálás megy. Az útvonal futásának képernyője más (térképpel), az később készül el.
 
+**Levezetés és edzés vége (szabad séta és futás):** a levezetés ugyanúgy néz ki, mint a bemelegítés: az idő helyén visszaszámlálás, a végén megáll a gép. Utána ugyanez a képernyő marad, a zónatartás helyén a pulzus összesítőjével (átlag, max, idő zónánként), alatta a teljes táv és idő. A **Tovább** gomb viszi a második képernyőre: tempó, szint, új jelvények, egyéni csúcsok, részidők.
+
 **Szünet:** ha megállítod a gépet (az appban vagy a gépen), és újraindítod, az app visszaáll a szünet előtti sebességre és emelkedőre. Szünet közben a képernyő kiírja, mire áll majd vissza, a **Végeztem** gomb pedig levezetés nélkül zárja le az edzést. Folytatás után 90 másodpercig a zónatartás nem nehezít, hogy a pulzus utolérje a terhelést (könnyíteni közben is tud).
 
 **Ha a gépen állítod le, és nem nyomod meg a Végeztem gombot:** az edzés nem vész el. Az app menet közben félpercenként és megálláskor eltesz egy mentést (100 méter fölött), és a következő megnyitáskor befejezett edzésként kerül a táblázatba.
@@ -51,7 +53,7 @@ A zónák a max. pulzusból számolódnak (nagyon könnyű 50–60 %, könnyű 6
 
 **Csúcs-szellem:** ha az útvonalon (ugyanazon az emelkedő-beállításon) van már célba ért futásod, a térkép bal felső sarka mutatja, hány másodperccel jársz a legjobb időd előtt (zöld) vagy mögött (narancs), és egy zöld karika jelzi a térképen, hol tartana a csúcsfutásod.
 
-**Célba értél képernyő:** az idő, és hogy pályacsúcs lett-e (az eddigi legjobbadhoz képest, ugyanazon az emelkedő-beállításon), első teljesítés vagy hányadik legjobb időd. Alatta táv, tempó, szint, legjobb km, a tempó szerint színezett útvonal, pulzus (átlag, max, idő zónánként, hányszor állított a zónatartás), az új jelvények, az új egyéni csúcsok és a kilométerenkénti részidők.
+**Célba értél képernyő (útvonalnál):** az idő, és hogy pályacsúcs lett-e (az eddigi legjobbadhoz képest, ugyanazon az emelkedő-beállításon), első teljesítés vagy hányadik legjobb időd. Alatta táv, tempó, szint, legjobb km, a tempó szerint színezett útvonal, pulzus (átlag, max, idő zónánként, hányszor állított a zónatartás), az új jelvények, az új egyéni csúcsok és a kilométerenkénti részidők.
 
 **Jelvények** (a kezdőképernyő alján): 25 jelvény négy csoportban. **Táv** (összesen 10–2 500 km), **Szint** (250–5 000 m és az Everest, a gép emelkedője szerint megmászott méter), **Útvonalak** (első útvonal, pályacsúcs, 5 pályacsúcs, 10 km-es útvonal végig, 5 és 10 különböző útvonal), **Csúcsok és sorozatok** (5 km, 10 km és félmaraton egyben, 3 és 8 hét egymás után legalább egy futással, 12 futás egy hónapban). Itt vannak az egyéni csúcsok (leggyorsabb 1, 5 és 10 km, leghosszabb futás, legtöbb szint) és az útvonal-csúcsok is. Mindent a futásnaplóból számol, külön nem tárol semmit.
 

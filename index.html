@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="runaway-build" content="my2ujfpf">
+<meta name="runaway-build" content="my2vmgq0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -265,6 +265,11 @@
   #run.free .run-top, #run.free .bigkm, #run.free #rStats, #run.free .mapwrap, #run.free .profile, #run.free #rMode, #run.free #rAuto, #run.free #zLab { display: none !important; }
   #run.free .ctl { order: 1; margin-top: 0; flex: 1 1 0; min-height: 104px; max-height: 180px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   #run.free .zstrip { order: 2; margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
+  #run.free #endHr { order: 2; margin-top: 8px; padding: 14px; border-radius: 16px; background: #141414; }
+  #run.ended #zStrip, #run.ended #btnPlay, #run:not(.ended) #endHr { display: none !important; }
+  /* second screen after a free walk or run: badges and splits; the rest is on the end screen before it */
+  #done.free #dBadge, #done.free #dTime, #done.free #dCompare, #done.free #dRunning, #done.free #dHrWrap, #done.free .done-stats .stat:first-child { display: none !important; }
+  #done.free .done-stats { grid-template-columns: 1fr 1fr 1fr; }
   #run.free .ctl.main { order: 3; margin-top: 8px; flex-grow: 1.5; min-height: 116px; max-height: 230px; }
   #run.free .hint { order: 4; margin-top: auto; padding-top: 8px; min-height: 26px; }
   #run.free .bottom { order: 5; }
@@ -468,6 +473,15 @@
       <div><div class="l">Pulzus</div><div><span class="v" id="rHrF">–</span><span class="u">bpm</span></div></div>
     </div>
   </div>
+  <div class="freeonly hidden" id="endHr">
+    <div class="hrstats">
+      <div><div class="v" id="eHrAvg">–</div><div class="l">Átlagpulzus</div></div>
+      <div><div class="v" id="eHrMax">–</div><div class="l">Max</div></div>
+      <div><div class="v" id="eHrPct">–</div><div class="l" id="eHrPctL"></div></div>
+    </div>
+    <div class="ztime" id="eZTime"></div>
+    <div class="zleg" id="eZLeg"></div>
+  </div>
   <!-- free walk and free run: distance and time in their own boxes; on a route the map takes this place -->
   <div class="ctl main freeonly">
     <div class="box"><div><div class="l">Megtett táv</div><div><span class="v" id="rKmF">0,00</span><span class="u">km</span></div></div></div>
@@ -627,6 +641,6 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/maplibre/maplibre-gl.js"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
-<script type="module" src="js/app.js?v=my2ujfpf"></script>
+<script type="module" src="js/app.js?v=my2vmgq0"></script>
 </body>
 </html>
